@@ -6,6 +6,6 @@ class ProductDao extends BaseDao
 {
     public function __construct(PDO $pdo)
     {
-        parent::__construct($pdo, 'products', 'product_id', ['category_id', 'name', 'price']);
+        parent::__construct($pdo, 'products', 'product_id', ['category_id', 'name', 'description', 'price', 'image_url']);
     }
 }

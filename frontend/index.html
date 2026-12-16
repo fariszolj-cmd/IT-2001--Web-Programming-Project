@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 
-<title>FarisCommerce | One of the Biggest Online Shopping Platform</title>
+<title>FarisCommerce | Clothing &amp; Accessories</title>
 
 <link href="assets/favicon.ico" rel="shortcut icon" type="image/x-icon">
 
@@ -12,13 +12,21 @@
 <script src="js/bootstrap.bundle.min.js" type="text/javascript"></script>
 
 <link href="css/bootstrap.css" rel="stylesheet" type="text/css">
-<link href="fonts/fontawesome/css/all.min.css" rel="stylesheet" type="text/css">
+<link href="assets/fonts/fontawesome/css/all.min.css" rel="stylesheet" type="text/css">
 <link href="css/ui.css" rel="stylesheet" type="text/css">
 <link href="css/responsive.css" rel="stylesheet" media="only screen and (max-width: 1200px)">
 
-<script src="js/script.js" type="text/javascript"></script>
-<script src="js/router.js" defer></script>
-<script src="js/cart.js" defer></script>
+<link href="css/app.css" rel="stylesheet" type="text/css">
+
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/script.js"></script>
+<script src="js/pages/shop.js"></script>
+<script src="js/pages/cart.js"></script>
+<script src="js/pages/account.js"></script>
+<script src="js/pages/admin.js"></script>
+<script src="js/router.js"></script>
 </head>
 
 <body>
@@ -36,6 +44,9 @@
 <ul class="navbar-nav mr-auto">
 <li class="nav-item"><a href="#home" class="nav-link">Home</a></li>
 <li class="nav-item"><a href="#store" class="nav-link">Store</a></li>
+<li class="nav-item"><a href="#discover" class="nav-link">Discover</a></li>
+<li class="nav-item auth-only d-none"><a href="#dashboard" class="nav-link">My account</a></li>
+<li class="nav-item admin-only d-none"><a href="#admin" class="nav-link"><i class="fa fa-user-shield"></i> Admin panel</a></li>
 <li class="nav-item"><a href="#about" class="nav-link">About</a></li>
 <li class="nav-item"><a href="#contact" class="nav-link">Contact</a></li>
 </ul>
@@ -64,13 +75,8 @@ Faris<span style="color:rgb(51,103,180);font-weight:bold;">Commerce</span>
 <button type="button" class="btn btn-primary dropdown-toggle" data-toggle="dropdown">
 <i class="fa fa-bars"></i> All category
 </button>
-<div class="dropdown-menu">
-<a class="dropdown-item" href="#store">Machinery / Mechanical Parts / Tools</a>
-<a class="dropdown-item" href="#store">Consumer Electronics / Home Appliances</a>
-<a class="dropdown-item" href="#store">Auto / Transportation</a>
-<a class="dropdown-item" href="#store">Apparel / Textiles / Timepieces</a>
-<a class="dropdown-item" href="#store">Home &amp; Garden / Construction / Lights</a>
-<a class="dropdown-item" href="#store">Beauty &amp; Personal Care / Health</a>
+<div class="dropdown-menu" id="category-menu">
+<a class="dropdown-item" href="#store">All products</a>
 </div>
 </div>
 </div>
@@ -82,7 +88,7 @@ Faris<span style="color:rgb(51,103,180);font-weight:bold;">Commerce</span>
 <div class="col-lg col-md-6 col-sm-12">
 <form action="#store" class="search" id="search-form">
 <div class="input-group w-100">
-<input id="search-input" type="text" class="form-control" style="width:60%;" placeholder="Search">
+<input id="search-input" type="text" class="form-control" style="width:60%;" placeholder="Search clothing…">
 <div class="input-group-append">
 <button class="btn btn-primary" type="submit">
 <i class="fa fa-search"></i>
@@ -95,11 +101,17 @@ Faris<span style="color:rgb(51,103,180);font-weight:bold;">Commerce</span>
 <div class="col-lg-3 col-sm-6 col-8 order-2 order-lg-3">
 <div class="d-flex justify-content-end mb-3 mb-lg-0">
 <div class="widget-header">
-<small class="title text-muted">Welcome guest!</small>
-<div>
+<small class="title text-muted" id="welcome-text">Welcome guest!</small>
+<div class="guest-only">
 <a href="#signin">Sign in</a>
 <span class="dark-transp"> | </span>
 <a href="#register">Register</a>
+</div>
+<div class="auth-only d-none">
+<a href="#dashboard">My account</a>
+<span class="admin-only d-none"><span class="dark-transp"> | </span><a href="#admin">Admin</a></span>
+<span class="dark-transp"> | </span>
+<a href="#home" class="js-logout">Log out</a>
 </div>
 </div>
 
@@ -107,7 +119,7 @@ Faris<span style="color:rgb(51,103,180);font-weight:bold;">Commerce</span>
 <div class="icon icon-sm rounded-circle border">
 <i class="fa fa-shopping-cart"></i>
 </div>
-<span class="badge badge-pill badge-danger notify">0</span>
+<span class="badge badge-pill badge-danger notify" id="cart-count">0</span>
 </a>
 </div>
 </div>
@@ -117,6 +129,8 @@ Faris<span style="color:rgb(51,103,180);font-weight:bold;">Commerce</span>
 </section>
 
 </header>
+
+<div id="toast-area" aria-live="polite"></div>
 
 <main id="app">
 <div class="container padding-y">

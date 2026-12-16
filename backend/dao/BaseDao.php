@@ -6,13 +6,24 @@ abstract class BaseDao
     protected $table;
     protected $primaryKey;
     protected $columns;
+    /** Columns that are stored but never returned by the API (e.g. password_hash). */
+    protected $hidden;
 
-    protected function __construct(PDO $pdo, string $table, string $primaryKey, array $columns)
+    protected function __construct(PDO $pdo, string $table, string $primaryKey, array $columns, array $hidden = [])
     {
         $this->pdo = $pdo;
         $this->table = $table;
         $this->primaryKey = $primaryKey;
         $this->columns = $columns;
+        $this->hidden = $hidden;
+    }
+
+    protected function strip(array $row): array
+    {
+        foreach ($this->hidden as $column) {
+            unset($row[$column]);
+        }
+        return $row;
     }
 
     public function findAll(): array
@@ -21,7 +32,7 @@ abstract class BaseDao
             'SELECT * FROM ' . $this->table . ' ORDER BY ' . $this->primaryKey
         );
         $statement->execute();
-        return $statement->fetchAll();
+        return array_map([$this, 'strip'], $statement->fetchAll());
     }
 
     public function findById(int $id): ?array
@@ -32,7 +43,7 @@ abstract class BaseDao
         $statement->execute(['id' => $id]);
         $row = $statement->fetch();
 
-        return $row === false ? null : $row;
+        return $row === false ? null : $this->strip($row);
     }
 
     public function create(array $data): array

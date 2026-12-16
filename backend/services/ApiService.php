@@ -4,6 +4,7 @@ require_once __DIR__ . '/UserService.php';
 require_once __DIR__ . '/CategoryService.php';
 require_once __DIR__ . '/ProductService.php';
 require_once __DIR__ . '/CartService.php';
+require_once __DIR__ . '/CartItemService.php';
 require_once __DIR__ . '/OrderService.php';
 require_once __DIR__ . '/PaymentService.php';
 require_once __DIR__ . '/OrderItemService.php';
@@ -15,6 +16,7 @@ class ApiService
         'categories',
         'products',
         'carts',
+        'cart_items',
         'orders',
         'payments',
         'order_items',
@@ -29,6 +31,7 @@ class ApiService
             'categories' => new CategoryService($pdo),
             'products' => new ProductService($pdo),
             'carts' => new CartService($pdo),
+            'cart_items' => new CartItemService($pdo),
             'orders' => new OrderService($pdo),
             'payments' => new PaymentService($pdo),
             'order_items' => new OrderItemService($pdo),

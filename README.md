@@ -1,38 +1,52 @@
 # FarisCommerce (IT-2001 Web Programming Project)
 
-A student e-commerce storefront prototype with a PHP/MySQL CRUD API.
+A clothing web shop built as a **single-page application**: an HTML/CSS/JS frontend (jQuery, Bootstrap) talks to a **FlightPHP REST API** over AJAX, and the data lives in **MySQL** (accessed through PDO).
 
-## Backend API
+**Features**
+- Register and log in with hashed passwords. A **JWT** token is sent with every request.
+- Two roles. **admin:** full CRUD on all 8 entities in an admin panel, plus statistics. **user:** shops with a server-side cart, places orders and sees their own order history on a personal dashboard.
+- Store with categories, search, price filter and sorting, plus product pages.
+- **Discover** page that searches an external API (DummyJSON products).
+- Middleware for JWT authentication, role checks, request logging, error handling and CORS. Logs go to `backend/logs/info.log` and `backend/logs/error.log`.
+- OpenAPI 3.1 documentation with Swagger UI.
+- A responsive layout that works on mobile.
 
-Install PHP 8.1+ with PDO MySQL and Composer, import `backend/database.sql`, and copy `backend/config/config.example.php` to `backend/config/config.local.php` with your local database credentials. Configure `api_tokens.admin` for full CRUD and `api_tokens.reader` for read-only access. Keep these app tokens separate from `external_api.olx_api_token`; never commit or share credentials.
+## Quick start
 
-From the repository root:
+Requirements: PHP 8.1+ (with `pdo_mysql` and `curl`), MySQL or MariaDB, and Composer.
 
 ```sh
 composer install
-php -S 127.0.0.1:8000 -t backend backend/index.php
+# 1. import backend/database.sql (creates the fariscommerce database with sample data)
+# 2. copy backend/config/config.example.php to backend/config/config.local.php and fill in
+#    the DB credentials and a jwt_secret: php -r "echo bin2hex(random_bytes(32));"
+php -S 127.0.0.1:8000 -t backend backend/index.php   # API (Terminal 1)
+php -S 127.0.0.1:5500 -t frontend                     # website (Terminal 2)
 ```
 
-Open [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) for Swagger UI or [http://127.0.0.1:8000/openapi.json](http://127.0.0.1:8000/openapi.json) for the OpenAPI specification. Use Swagger's **Authorize** button and enter the token value without the `Bearer ` prefix. The API CRUD resources are `users`, `categories`, `products`, `carts`, `orders`, `payments`, and `order_items`.
+| URL | |
+|---|---|
+| http://127.0.0.1:5500 | the shop (SPA) |
+| http://127.0.0.1:8000/docs | Swagger UI (log in via `POST /api/auth/login`, then **Authorize** with the token) |
 
-External search: `GET /api/external-search?q=phone` uses the public DummyJSON product search. To search one OLX seller's active listings, use `GET /api/external-search?q=phone&source=olx&username=SELLER&page=1`; OLX's documented API only exposes that seller's paginated listings, not global keyword search. Its API token is optional and is configured locally.
+**Sample accounts:**
 
-## Test the milestone
+| Role | Email | Password |
+|---|---|---|
+| admin | `admin@fariscommerce.com` | `Admin123!` |
+| user | `user@fariscommerce.com` | `User123!` |
 
-1. Start the server and open `/docs`.
-2. In Swagger, select **Authorize** and enter `api_tokens.admin` from your local config. Use **Try it out** on each entity (`users`, `categories`, `products`, `carts`, `orders`, `payments`, `order_items`). Test collection `GET`/`POST` and record `GET`/`PUT`/`PATCH`/`DELETE`. Create related records before foreign-key records, or use the included seed IDs.
-3. Check business validation by submitting a product with a negative price; it should return JSON with HTTP `400`. A valid create should return `201`, reads/updates `200`, missing records `404`, and an unavailable database `500`.
-4. To verify authorization, run a CRUD read without a token (401), then authenticate in Swagger with `api_tokens.reader` and try a `POST` (403). The reader token can still make `GET` requests.
-5. Test external search in the browser or PowerShell:
+Re-importing `database.sql` resets all data to these samples.
 
-   ```powershell
-   Invoke-RestMethod "http://127.0.0.1:8000/api/external-search?q=phone"
-   ```
+## Tests
 
-   Expected: HTTP `200` with `source`, `query`, `total`, and an `items` array. An empty `q` returns `400`. OLX with no configured token returns `401`; an invalid or unauthorized OLX token can return `401` or `403`. External service timeouts/errors return JSON with HTTP `500`.
+```sh
+php tests/api_smoke_test.php      # with the API running: expects "PASSED 96  FAILED 0"
+```
 
-## Project handoff
+It checks login, roles (401/403), the cart, checkout, CRUD on every entity, validation and the external API.
 
-See [CLAUDE.md](./CLAUDE.md) for the repository map, actual implementation status, database schema, API routes, local setup, known gaps, and guidance for continuing development with an AI coding assistant.
+## More
 
-The storefront is currently a static prototype and is not connected to the API. Read the handoff before treating account, cart, checkout, or payment interactions as implemented backend features.
+- [PRESENTATION.md](./PRESENTATION.md): laptop setup (Windows/XAMPP or Linux), how the project works, and a demo script.
+- [AGENTS.md](./AGENTS.md): code map and conventions. [docs/AI_LOG.md](./docs/AI_LOG.md): AI usage log.

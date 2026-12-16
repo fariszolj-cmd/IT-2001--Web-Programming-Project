@@ -27,12 +27,12 @@ abstract class EntityService
 
     public function create(array $data): array
     {
-        return $this->dao->create($this->validate($data, true));
+        return $this->dao->create($this->toColumns($this->validate($data, true)));
     }
 
     public function update(int $id, array $data): ?array
     {
-        return $this->dao->update($id, $this->validate($data, false));
+        return $this->dao->update($id, $this->toColumns($this->validate($data, false)));
     }
 
     public function delete(int $id): bool
@@ -61,6 +61,12 @@ abstract class EntityService
             }
         }
 
+        return $data;
+    }
+
+    /** Maps validated API fields to database columns; override when they differ. */
+    protected function toColumns(array $data): array
+    {
         return $data;
     }
 

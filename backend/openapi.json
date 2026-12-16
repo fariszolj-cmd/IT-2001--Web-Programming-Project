@@ -2,16 +2,28 @@
   "openapi": "3.1.0",
   "info": {
     "title": "FarisCommerce API",
-    "version": "1.0.0",
-    "description": "CRUD API for the FarisCommerce database plus external product and OLX shop-listing search."
+    "version": "4.0.0",
+    "description": "REST API for the FarisCommerce clothing store (FlightPHP + PDO + MySQL).\n\n**How to try it:** call `POST /api/auth/login` with a sample account, copy `token`, click **Authorize** and paste it (without `Bearer `).\n\nRoles: **admin** – full CRUD on every entity and `/api/admin/stats`; **user** – public catalog plus their own cart, checkout and orders under `/api/my/...`.\n\nEvery request is written to `backend/logs/info.log`; every failed request to `backend/logs/error.log`."
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:8000",
-      "description": "Local PHP development server"
+      "url": "/",
+      "description": "This server"
     }
   ],
   "tags": [
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "My shop (user or admin)"
+    },
+    {
+      "name": "Admin"
+    },
+    {
+      "name": "External API"
+    },
     {
       "name": "Users"
     },
@@ -25,6 +37,9 @@
       "name": "Carts"
     },
     {
+      "name": "Cart items"
+    },
+    {
       "name": "Orders"
     },
     {
@@ -32,21 +47,591 @@
     },
     {
       "name": "Order items"
-    },
-    {
-      "name": "External search"
     }
   ],
   "paths": {
+    "/api/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Register a new account (role user)",
+        "description": "Password is stored as a bcrypt hash. Any role sent is ignored: self-registered accounts are always users. Returns a JWT.",
+        "requestBody": {
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Account created and logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Log in and receive a JWT",
+        "description": "Sample accounts: admin@fariscommerce.com / Admin123! and user@fariscommerce.com / User123!. Copy the token into Swagger's Authorize button.",
+        "requestBody": {
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Current user from the JWT",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The logged-in user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/my/cart": {
+      "get": {
+        "tags": [
+          "My shop (user or admin)"
+        ],
+        "summary": "My cart with items and total",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cart",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCart"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/my/cart/items": {
+      "post": {
+        "tags": [
+          "My shop (user or admin)"
+        ],
+        "summary": "Add a product to my cart",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "product_id"
+                ],
+                "properties": {
+                  "product_id": {
+                    "type": "integer",
+                    "example": 1
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99,
+                    "default": 1,
+                    "example": 2
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Updated cart",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCart"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/my/cart/items/{productId}": {
+      "patch": {
+        "tags": [
+          "My shop (user or admin)"
+        ],
+        "summary": "Set the quantity of a product in my cart",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "description": "Product id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "quantity"
+                ],
+                "properties": {
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99,
+                    "example": 3
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated cart",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCart"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "My shop (user or admin)"
+        ],
+        "summary": "Remove a product from my cart",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "description": "Product id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated cart",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCart"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/my/checkout": {
+      "post": {
+        "tags": [
+          "My shop (user or admin)"
+        ],
+        "summary": "Place an order from my cart",
+        "description": "In one database transaction: creates the order and its items, records a simulated 'paid' payment and empties the cart.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Order created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/my/orders": {
+      "get": {
+        "tags": [
+          "My shop (user or admin)"
+        ],
+        "summary": "My orders (newest first)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MyOrder"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/my/orders/{id}": {
+      "get": {
+        "tags": [
+          "My shop (user or admin)"
+        ],
+        "summary": "One of my orders",
+        "description": "Another user's order returns 404.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/admin/stats": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Dashboard statistics (admin only)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts, revenue and recent orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStats"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/external-search": {
+      "get": {
+        "tags": [
+          "External API"
+        ],
+        "summary": "Search products in an external API",
+        "description": "Default source: DummyJSON public product search. source=olx lists one OLX.ba seller's listings and needs olx_api_token in config.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "example": "shirt"
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dummyjson",
+                "olx"
+              ],
+              "default": "dummyjson"
+            }
+          },
+          {
+            "name": "username",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "OLX seller (source=olx only)"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Normalized results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalSearchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
     "/api/users": {
       "get": {
         "tags": [
           "Users"
         ],
         "summary": "List users",
+        "description": "Admin only.",
         "responses": {
           "200": {
-            "description": "User list",
+            "description": "All records",
             "content": {
               "application/json": {
                 "schema": {
@@ -67,19 +652,37 @@
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "tags": [
           "Users"
         ],
-        "summary": "Create a user",
+        "summary": "Create (users) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/UserInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserInput"
+              }
+            }
+          }
         },
         "responses": {
           "201": {
-            "description": "User created",
+            "description": "Created",
             "content": {
               "application/json": {
                 "schema": {
@@ -96,6 +699,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -104,19 +710,27 @@
       }
     },
     "/api/users/{id}": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/Id"
-        }
-      ],
       "get": {
         "tags": [
           "Users"
         ],
-        "summary": "Get a user",
+        "summary": "Get one user",
+        "description": "Admin only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "User record",
+            "description": "Record",
             "content": {
               "application/json": {
                 "schema": {
@@ -140,19 +754,49 @@
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "put": {
         "tags": [
           "Users"
         ],
-        "summary": "Update supplied user fields",
+        "summary": "Update (PUT, partial) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/UserPatchInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserInputPatch"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
-            "description": "Updated user",
+            "description": "Updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -172,6 +816,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -182,13 +829,38 @@
         "tags": [
           "Users"
         ],
-        "summary": "Update supplied user fields",
+        "summary": "Update (PATCH, partial) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/UserPatchInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserInputPatch"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
-            "description": "Updated user",
+            "description": "Updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -209,6 +881,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
@@ -218,10 +893,27 @@
         "tags": [
           "Users"
         ],
-        "summary": "Delete a user",
+        "summary": "Delete – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "responses": {
           "204": {
-            "description": "User deleted"
+            "description": "Deleted"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -234,6 +926,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -247,9 +942,10 @@
           "Categories"
         ],
         "summary": "List categories",
+        "description": "Public: no login needed.",
         "responses": {
           "200": {
-            "description": "Category list",
+            "description": "All records",
             "content": {
               "application/json": {
                 "schema": {
@@ -261,12 +957,6 @@
               }
             }
           },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
@@ -276,13 +966,26 @@
         "tags": [
           "Categories"
         ],
-        "summary": "Create a category",
+        "summary": "Create (categories) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/CategoryInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryInput"
+              }
+            }
+          }
         },
         "responses": {
           "201": {
-            "description": "Category created",
+            "description": "Created",
             "content": {
               "application/json": {
                 "schema": {
@@ -299,6 +1002,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -307,19 +1013,27 @@
       }
     },
     "/api/categories/{id}": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/Id"
-        }
-      ],
       "get": {
         "tags": [
           "Categories"
         ],
-        "summary": "Get a category",
+        "summary": "Get one categorie",
+        "description": "Public: no login needed.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Category record",
+            "description": "Record",
             "content": {
               "application/json": {
                 "schema": {
@@ -330,12 +1044,6 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -349,13 +1057,38 @@
         "tags": [
           "Categories"
         ],
-        "summary": "Update supplied category fields",
+        "summary": "Update (PUT, partial) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/CategoryPatchInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryInputPatch"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
-            "description": "Updated category",
+            "description": "Updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -375,6 +1108,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -385,13 +1121,38 @@
         "tags": [
           "Categories"
         ],
-        "summary": "Update supplied category fields",
+        "summary": "Update (PATCH, partial) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/CategoryPatchInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryInputPatch"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
-            "description": "Updated category",
+            "description": "Updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -412,6 +1173,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
@@ -421,10 +1185,27 @@
         "tags": [
           "Categories"
         ],
-        "summary": "Delete a category",
+        "summary": "Delete – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "responses": {
           "204": {
-            "description": "Category deleted"
+            "description": "Deleted"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -437,6 +1218,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -450,9 +1234,10 @@
           "Products"
         ],
         "summary": "List products",
+        "description": "Public: no login needed.",
         "responses": {
           "200": {
-            "description": "Product list",
+            "description": "All records",
             "content": {
               "application/json": {
                 "schema": {
@@ -464,12 +1249,6 @@
               }
             }
           },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
@@ -479,13 +1258,26 @@
         "tags": [
           "Products"
         ],
-        "summary": "Create a product",
+        "summary": "Create (products) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/ProductInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductInput"
+              }
+            }
+          }
         },
         "responses": {
           "201": {
-            "description": "Product created",
+            "description": "Created",
             "content": {
               "application/json": {
                 "schema": {
@@ -502,6 +1294,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -510,19 +1305,27 @@
       }
     },
     "/api/products/{id}": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/Id"
-        }
-      ],
       "get": {
         "tags": [
           "Products"
         ],
-        "summary": "Get a product",
+        "summary": "Get one product",
+        "description": "Public: no login needed.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Product record",
+            "description": "Record",
             "content": {
               "application/json": {
                 "schema": {
@@ -533,12 +1336,6 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -552,13 +1349,38 @@
         "tags": [
           "Products"
         ],
-        "summary": "Update supplied product fields",
+        "summary": "Update (PUT, partial) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/ProductPatchInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductInputPatch"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
-            "description": "Updated product",
+            "description": "Updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -578,6 +1400,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -588,13 +1413,38 @@
         "tags": [
           "Products"
         ],
-        "summary": "Update supplied product fields",
+        "summary": "Update (PATCH, partial) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/ProductPatchInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductInputPatch"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
-            "description": "Updated product",
+            "description": "Updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -615,6 +1465,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
@@ -624,10 +1477,27 @@
         "tags": [
           "Products"
         ],
-        "summary": "Delete a product",
+        "summary": "Delete – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "responses": {
           "204": {
-            "description": "Product deleted"
+            "description": "Deleted"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -640,6 +1510,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -653,9 +1526,10 @@
           "Carts"
         ],
         "summary": "List carts",
+        "description": "Admin only.",
         "responses": {
           "200": {
-            "description": "Cart list",
+            "description": "All records",
             "content": {
               "application/json": {
                 "schema": {
@@ -676,19 +1550,37 @@
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "tags": [
           "Carts"
         ],
-        "summary": "Create a cart",
+        "summary": "Create (carts) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/CartInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartInput"
+              }
+            }
+          }
         },
         "responses": {
           "201": {
-            "description": "Cart created",
+            "description": "Created",
             "content": {
               "application/json": {
                 "schema": {
@@ -705,6 +1597,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -713,19 +1608,27 @@
       }
     },
     "/api/carts/{id}": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/Id"
-        }
-      ],
       "get": {
         "tags": [
           "Carts"
         ],
-        "summary": "Get a cart",
+        "summary": "Get one cart",
+        "description": "Admin only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Cart record",
+            "description": "Record",
             "content": {
               "application/json": {
                 "schema": {
@@ -749,19 +1652,49 @@
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "put": {
         "tags": [
           "Carts"
         ],
-        "summary": "Update supplied cart fields",
+        "summary": "Update (PUT, partial) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/CartPatchInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartInputPatch"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
-            "description": "Updated cart",
+            "description": "Updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -781,6 +1714,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -791,13 +1727,38 @@
         "tags": [
           "Carts"
         ],
-        "summary": "Update supplied cart fields",
+        "summary": "Update (PATCH, partial) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/CartPatchInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartInputPatch"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
-            "description": "Updated cart",
+            "description": "Updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -818,6 +1779,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
@@ -827,10 +1791,27 @@
         "tags": [
           "Carts"
         ],
-        "summary": "Delete a cart",
+        "summary": "Delete – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "responses": {
           "204": {
-            "description": "Cart deleted"
+            "description": "Deleted"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -843,6 +1824,323 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/cart_items": {
+      "get": {
+        "tags": [
+          "Cart items"
+        ],
+        "summary": "List cart items",
+        "description": "Admin only.",
+        "responses": {
+          "200": {
+            "description": "All records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CartItem"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Cart items"
+        ],
+        "summary": "Create (cart items) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartItemInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/cart_items/{id}": {
+      "get": {
+        "tags": [
+          "Cart items"
+        ],
+        "summary": "Get one cart item",
+        "description": "Admin only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Cart items"
+        ],
+        "summary": "Update (PUT, partial) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartItemInputPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Cart items"
+        ],
+        "summary": "Update (PATCH, partial) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartItemInputPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cart items"
+        ],
+        "summary": "Delete – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -856,9 +2154,10 @@
           "Orders"
         ],
         "summary": "List orders",
+        "description": "Admin only.",
         "responses": {
           "200": {
-            "description": "Order list",
+            "description": "All records",
             "content": {
               "application/json": {
                 "schema": {
@@ -879,19 +2178,37 @@
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "tags": [
           "Orders"
         ],
-        "summary": "Create an order",
+        "summary": "Create (orders) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/OrderInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderInput"
+              }
+            }
+          }
         },
         "responses": {
           "201": {
-            "description": "Order created",
+            "description": "Created",
             "content": {
               "application/json": {
                 "schema": {
@@ -908,6 +2225,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -916,19 +2236,27 @@
       }
     },
     "/api/orders/{id}": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/Id"
-        }
-      ],
       "get": {
         "tags": [
           "Orders"
         ],
-        "summary": "Get an order",
+        "summary": "Get one order",
+        "description": "Admin only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Order record",
+            "description": "Record",
             "content": {
               "application/json": {
                 "schema": {
@@ -952,19 +2280,49 @@
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "put": {
         "tags": [
           "Orders"
         ],
-        "summary": "Update supplied order fields",
+        "summary": "Update (PUT, partial) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/OrderPatchInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderInputPatch"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
-            "description": "Updated order",
+            "description": "Updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -984,6 +2342,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -994,13 +2355,38 @@
         "tags": [
           "Orders"
         ],
-        "summary": "Update supplied order fields",
+        "summary": "Update (PATCH, partial) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/OrderPatchInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderInputPatch"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
-            "description": "Updated order",
+            "description": "Updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -1021,6 +2407,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
@@ -1030,10 +2419,27 @@
         "tags": [
           "Orders"
         ],
-        "summary": "Delete an order",
+        "summary": "Delete – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "responses": {
           "204": {
-            "description": "Order deleted"
+            "description": "Deleted"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -1046,6 +2452,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -1059,9 +2468,10 @@
           "Payments"
         ],
         "summary": "List payments",
+        "description": "Admin only.",
         "responses": {
           "200": {
-            "description": "Payment list",
+            "description": "All records",
             "content": {
               "application/json": {
                 "schema": {
@@ -1082,19 +2492,37 @@
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "tags": [
           "Payments"
         ],
-        "summary": "Create a payment record",
+        "summary": "Create (payments) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/PaymentInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentInput"
+              }
+            }
+          }
         },
         "responses": {
           "201": {
-            "description": "Payment created",
+            "description": "Created",
             "content": {
               "application/json": {
                 "schema": {
@@ -1111,6 +2539,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -1119,19 +2550,27 @@
       }
     },
     "/api/payments/{id}": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/Id"
-        }
-      ],
       "get": {
         "tags": [
           "Payments"
         ],
-        "summary": "Get a payment record",
+        "summary": "Get one payment",
+        "description": "Admin only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Payment record",
+            "description": "Record",
             "content": {
               "application/json": {
                 "schema": {
@@ -1155,19 +2594,49 @@
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "put": {
         "tags": [
           "Payments"
         ],
-        "summary": "Update supplied payment fields",
+        "summary": "Update (PUT, partial) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/PaymentPatchInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentInputPatch"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
-            "description": "Updated payment",
+            "description": "Updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -1187,6 +2656,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -1197,13 +2669,38 @@
         "tags": [
           "Payments"
         ],
-        "summary": "Update supplied payment fields",
+        "summary": "Update (PATCH, partial) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/PaymentPatchInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentInputPatch"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
-            "description": "Updated payment",
+            "description": "Updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -1224,6 +2721,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
@@ -1233,10 +2733,27 @@
         "tags": [
           "Payments"
         ],
-        "summary": "Delete a payment record",
+        "summary": "Delete – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "responses": {
           "204": {
-            "description": "Payment deleted"
+            "description": "Deleted"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -1249,6 +2766,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -1262,9 +2782,10 @@
           "Order items"
         ],
         "summary": "List order items",
+        "description": "Admin only.",
         "responses": {
           "200": {
-            "description": "Order item list",
+            "description": "All records",
             "content": {
               "application/json": {
                 "schema": {
@@ -1285,19 +2806,37 @@
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "tags": [
           "Order items"
         ],
-        "summary": "Create an order item",
+        "summary": "Create (order items) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/OrderItemInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderItemInput"
+              }
+            }
+          }
         },
         "responses": {
           "201": {
-            "description": "Order item created",
+            "description": "Created",
             "content": {
               "application/json": {
                 "schema": {
@@ -1314,6 +2853,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -1322,19 +2864,27 @@
       }
     },
     "/api/order_items/{id}": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/Id"
-        }
-      ],
       "get": {
         "tags": [
           "Order items"
         ],
-        "summary": "Get an order item",
+        "summary": "Get one order item",
+        "description": "Admin only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Order item record",
+            "description": "Record",
             "content": {
               "application/json": {
                 "schema": {
@@ -1358,19 +2908,49 @@
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "put": {
         "tags": [
           "Order items"
         ],
-        "summary": "Update supplied order item fields",
+        "summary": "Update (PUT, partial) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/OrderItemPatchInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderItemInputPatch"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
-            "description": "Updated order item",
+            "description": "Updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -1390,6 +2970,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -1400,13 +2983,38 @@
         "tags": [
           "Order items"
         ],
-        "summary": "Update supplied order item fields",
+        "summary": "Update (PATCH, partial) – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "requestBody": {
-          "$ref": "#/components/requestBodies/OrderItemPatchInput"
+          "required": true,
+          "description": "JSON body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderItemInputPatch"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
-            "description": "Updated order item",
+            "description": "Updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -1427,6 +3035,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
@@ -1436,10 +3047,27 @@
         "tags": [
           "Order items"
         ],
-        "summary": "Delete an order item",
+        "summary": "Delete – admin only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Record id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "responses": {
           "204": {
-            "description": "Order item deleted"
+            "description": "Deleted"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -1452,731 +3080,192 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
         }
-      }
-    },
-    "/api/external-search": {
-      "get": {
-        "tags": [
-          "External search"
-        ],
-        "summary": "Search an external product catalog or an OLX seller's active listings",
-        "description": "Default source is DummyJSON's public product search. Use source=olx with a configured OLX token and seller username to search that seller's active listings on the requested page. OLX's documented endpoint does not provide global keyword search, so filtering is local to the fetched page.",
-        "parameters": [
-          {
-            "name": "q",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 100
-            },
-            "description": "Search term"
-          },
-          {
-            "name": "source",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "dummyjson",
-                "olx"
-              ],
-              "default": "dummyjson"
-            }
-          },
-          {
-            "name": "username",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Required when source=olx"
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 1
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Matching external items",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExternalSearchResult"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        },
-        "security": []
       }
     }
   },
   "components": {
-    "parameters": {
-      "Id": {
-        "name": "id",
-        "in": "path",
-        "required": true,
-        "schema": {
-          "type": "integer",
-          "minimum": 1
-        }
-      }
-    },
-    "requestBodies": {
-      "UserInput": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/UserInput"
-            }
-          }
-        }
-      },
-      "UserPatchInput": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/UserPatchInput"
-            }
-          }
-        }
-      },
-      "CategoryInput": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CategoryInput"
-            }
-          }
-        }
-      },
-      "CategoryPatchInput": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CategoryPatchInput"
-            }
-          }
-        }
-      },
-      "ProductInput": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ProductInput"
-            }
-          }
-        }
-      },
-      "ProductPatchInput": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ProductPatchInput"
-            }
-          }
-        }
-      },
-      "CartInput": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CartInput"
-            }
-          }
-        }
-      },
-      "CartPatchInput": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CartPatchInput"
-            }
-          }
-        }
-      },
-      "OrderInput": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/OrderInput"
-            }
-          }
-        }
-      },
-      "OrderPatchInput": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/OrderPatchInput"
-            }
-          }
-        }
-      },
-      "PaymentInput": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/PaymentInput"
-            }
-          }
-        }
-      },
-      "PaymentPatchInput": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/PaymentPatchInput"
-            }
-          }
-        }
-      },
-      "OrderItemInput": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/OrderItemInput"
-            }
-          }
-        }
-      },
-      "OrderItemPatchInput": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/OrderItemPatchInput"
-            }
-          }
-        }
-      }
-    },
-    "responses": {
-      "BadRequest": {
-        "description": "Invalid request or business rule violation",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/Error"
-            }
-          }
-        }
-      },
-      "Unauthorized": {
-        "description": "Missing or invalid bearer token",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/Error"
-            }
-          }
-        }
-      },
-      "Forbidden": {
-        "description": "Token is valid but does not permit this operation",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/Error"
-            }
-          }
-        }
-      },
-      "NotFound": {
-        "description": "Resource or record not found",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/Error"
-            }
-          }
-        }
-      },
-      "ServerError": {
-        "description": "Database or external service error",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/Error"
-            }
-          }
-        }
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
       }
     },
     "schemas": {
       "Error": {
         "type": "object",
-        "required": [
-          "error"
-        ],
         "properties": {
           "error": {
             "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "LoginInput": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "admin@fariscommerce.com"
           },
-          "code": {
-            "type": "string"
+          "password": {
+            "type": "string",
+            "example": "Admin123!"
           }
         }
       },
-      "UserInput": {
+      "RegisterInput": {
         "type": "object",
         "required": [
           "name",
-          "email"
+          "email",
+          "password"
         ],
-        "additionalProperties": false,
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 120
+            "example": "New Student"
           },
           "email": {
             "type": "string",
             "format": "email",
-            "maxLength": 190
-          }
-        }
-      },
-      "UserPatchInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
+            "example": "student@example.com"
           },
-          "email": {
+          "password": {
             "type": "string",
-            "format": "email",
-            "maxLength": 190
+            "minLength": 8,
+            "example": "Secret123"
           }
         }
       },
-      "User": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/UserInput"
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "JWT (HS256). Send as Authorization: Bearer <token>."
           },
-          {
-            "type": "object",
-            "required": [
-              "user_id"
-            ],
-            "properties": {
-              "user_id": {
-                "type": "integer"
-              }
-            }
-          }
-        ]
-      },
-      "CategoryInput": {
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          }
-        }
-      },
-      "CategoryPatchInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          }
-        }
-      },
-      "Category": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/CategoryInput"
-          },
-          {
-            "type": "object",
-            "required": [
-              "category_id"
-            ],
-            "properties": {
-              "category_id": {
-                "type": "integer"
-              }
-            }
-          }
-        ]
-      },
-      "ProductInput": {
-        "type": "object",
-        "required": [
-          "category_id",
-          "name",
-          "price"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "category_id": {
+          "expires_in": {
             "type": "integer",
-            "minimum": 1
+            "example": 86400
           },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 180
-          },
-          "price": {
-            "oneOf": [
-              {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 99999999.99
-              },
-              {
-                "type": "string",
-                "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$"
-              }
-            ]
+          "user": {
+            "$ref": "#/components/schemas/User"
           }
         }
       },
-      "ProductPatchInput": {
+      "CartLine": {
         "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "category_id": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 180
-          },
-          "price": {
-            "oneOf": [
-              {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 99999999.99
-              },
-              {
-                "type": "string",
-                "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$"
-              }
-            ]
-          }
-        }
-      },
-      "Product": {
-        "type": "object",
-        "required": [
-          "product_id",
-          "category_id",
-          "name",
-          "price"
-        ],
         "properties": {
           "product_id": {
             "type": "integer"
           },
-          "category_id": {
+          "quantity": {
             "type": "integer"
           },
           "name": {
             "type": "string"
           },
           "price": {
-            "type": "string",
-            "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$"
-          }
-        }
-      },
-      "CartInput": {
-        "type": "object",
-        "required": [
-          "user_id"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "user_id": {
-            "type": "integer",
-            "minimum": 1
-          }
-        }
-      },
-      "CartPatchInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "user_id": {
-            "type": "integer",
-            "minimum": 1
-          }
-        }
-      },
-      "Cart": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/CartInput"
+            "type": "string"
           },
-          {
-            "type": "object",
-            "required": [
-              "cart_id"
-            ],
-            "properties": {
-              "cart_id": {
-                "type": "integer"
-              }
-            }
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "line_total": {
+            "type": "string"
           }
-        ]
+        }
       },
-      "OrderInput": {
+      "MyCart": {
         "type": "object",
-        "required": [
-          "user_id",
-          "order_date"
-        ],
-        "additionalProperties": false,
         "properties": {
-          "user_id": {
-            "type": "integer",
-            "minimum": 1
+          "cart_id": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartLine"
+            }
+          },
+          "item_count": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "string"
+          }
+        }
+      },
+      "MyOrder": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "integer"
           },
           "order_date": {
             "type": "string",
             "format": "date"
+          },
+          "payment_status": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartLine"
+            }
+          },
+          "total": {
+            "type": "string"
           }
         }
       },
-      "OrderPatchInput": {
+      "AdminStats": {
         "type": "object",
-        "additionalProperties": false,
         "properties": {
-          "user_id": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "order_date": {
-            "type": "string",
-            "format": "date"
-          }
-        }
-      },
-      "Order": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/OrderInput"
-          },
-          {
+          "counts": {
             "type": "object",
-            "required": [
-              "order_id"
-            ],
-            "properties": {
-              "order_id": {
-                "type": "integer"
-              }
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "revenue_paid": {
+            "type": "string"
+          },
+          "recent_orders": {
+            "type": "array",
+            "items": {
+              "type": "object"
             }
           }
-        ]
-      },
-      "PaymentInput": {
-        "type": "object",
-        "required": [
-          "order_id",
-          "status"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "order_id": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "paid",
-              "failed",
-              "refunded"
-            ]
-          }
         }
-      },
-      "PaymentPatchInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "order_id": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "paid",
-              "failed",
-              "refunded"
-            ]
-          }
-        }
-      },
-      "Payment": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/PaymentInput"
-          },
-          {
-            "type": "object",
-            "required": [
-              "payment_id"
-            ],
-            "properties": {
-              "payment_id": {
-                "type": "integer"
-              }
-            }
-          }
-        ]
-      },
-      "OrderItemInput": {
-        "type": "object",
-        "required": [
-          "order_id",
-          "product_id",
-          "quantity"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "order_id": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "product_id": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "quantity": {
-            "type": "integer",
-            "minimum": 1
-          }
-        }
-      },
-      "OrderItemPatchInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "order_id": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "product_id": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "quantity": {
-            "type": "integer",
-            "minimum": 1
-          }
-        }
-      },
-      "OrderItem": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/OrderItemInput"
-          },
-          {
-            "type": "object",
-            "required": [
-              "item_id"
-            ],
-            "properties": {
-              "item_id": {
-                "type": "integer"
-              }
-            }
-          }
-        ]
       },
       "ExternalSearchResult": {
         "type": "object",
-        "required": [
-          "source",
-          "query",
-          "page",
-          "total",
-          "items"
-        ],
         "properties": {
           "source": {
-            "type": "string",
-            "enum": [
-              "dummyjson",
-              "olx"
-            ]
-          },
-          "query": {
             "type": "string"
           },
-          "username": {
+          "query": {
             "type": "string"
           },
           "page": {
@@ -2189,23 +3278,606 @@
             "type": "array",
             "items": {
               "type": "object",
-              "additionalProperties": true
+              "properties": {
+                "id": {},
+                "title": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "number"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "thumbnail": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "user"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "readOnly": true
+          }
+        }
+      },
+      "UserInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "example": "Staff Member"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "staff@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72,
+            "writeOnly": true,
+            "example": "Staff12345"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "user"
+            ],
+            "example": "user"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
+        "additionalProperties": false
+      },
+      "UserInputPatch": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "example": "Staff Member"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "staff@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72,
+            "writeOnly": true,
+            "example": "Staff12345"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "user"
+            ],
+            "example": "user"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "category_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "CategoryInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "example": "Socks"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "CategoryInputPatch": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "example": "Socks"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "category_id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "price": {
+            "type": "string",
+            "example": "29.99"
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ProductInput": {
+        "type": "object",
+        "properties": {
+          "category_id": {
+            "type": "integer",
+            "example": 5
+          },
+          "name": {
+            "type": "string",
+            "example": "Striped Scarf"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Soft knitted scarf"
+          },
+          "price": {
+            "type": "number",
+            "minimum": 0,
+            "example": 17.5
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "assets/images/items/1.jpg"
+          }
+        },
+        "required": [
+          "category_id",
+          "name",
+          "price"
+        ],
+        "additionalProperties": false
+      },
+      "ProductInputPatch": {
+        "type": "object",
+        "properties": {
+          "category_id": {
+            "type": "integer",
+            "example": 5
+          },
+          "name": {
+            "type": "string",
+            "example": "Striped Scarf"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Soft knitted scarf"
+          },
+          "price": {
+            "type": "number",
+            "minimum": 0,
+            "example": 17.5
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "assets/images/items/1.jpg"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "Cart": {
+        "type": "object",
+        "properties": {
+          "cart_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "user_id": {
+            "type": "integer"
+          }
+        }
+      },
+      "CartInput": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "integer",
+            "example": 2
+          }
+        },
+        "required": [
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "CartInputPatch": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "integer",
+            "example": 2
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "CartItem": {
+        "type": "object",
+        "properties": {
+          "cart_item_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "cart_id": {
+            "type": "integer"
+          },
+          "product_id": {
+            "type": "integer"
+          },
+          "quantity": {
+            "type": "integer"
+          }
+        }
+      },
+      "CartItemInput": {
+        "type": "object",
+        "properties": {
+          "cart_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "product_id": {
+            "type": "integer",
+            "example": 3
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99,
+            "example": 1
+          }
+        },
+        "required": [
+          "cart_id",
+          "product_id",
+          "quantity"
+        ],
+        "additionalProperties": false
+      },
+      "CartItemInputPatch": {
+        "type": "object",
+        "properties": {
+          "cart_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "product_id": {
+            "type": "integer",
+            "example": 3
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99,
+            "example": 1
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "user_id": {
+            "type": "integer"
+          },
+          "order_date": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "OrderInput": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "integer",
+            "example": 2
+          },
+          "order_date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-16"
+          }
+        },
+        "required": [
+          "user_id",
+          "order_date"
+        ],
+        "additionalProperties": false
+      },
+      "OrderInputPatch": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "integer",
+            "example": 2
+          },
+          "order_date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-16"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "Payment": {
+        "type": "object",
+        "properties": {
+          "payment_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "order_id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "failed",
+              "refunded"
+            ]
+          }
+        }
+      },
+      "PaymentInput": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "failed",
+              "refunded"
+            ],
+            "example": "paid"
+          }
+        },
+        "required": [
+          "order_id",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "PaymentInputPatch": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "failed",
+              "refunded"
+            ],
+            "example": "paid"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "OrderItem": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "order_id": {
+            "type": "integer"
+          },
+          "product_id": {
+            "type": "integer"
+          },
+          "quantity": {
+            "type": "integer"
+          }
+        }
+      },
+      "OrderItemInput": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "product_id": {
+            "type": "integer",
+            "example": 2
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 2
+          }
+        },
+        "required": [
+          "order_id",
+          "product_id",
+          "quantity"
+        ],
+        "additionalProperties": false
+      },
+      "OrderItemInputPatch": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "product_id": {
+            "type": "integer",
+            "example": 2
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 2
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid input (validation failed, malformed JSON, bad id)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing, invalid or expired JWT",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Logged in, but the role is not allowed (e.g. a user calling an admin route)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Record or route not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Duplicate value or the record is still referenced by another record",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "Unexpected server or database error (details only in error.log)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
             }
           }
         }
       }
-    },
-    "securitySchemes": {
-      "BearerAuth": {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "API token"
-      }
     }
-  },
-  "security": [
-    {
-      "BearerAuth": []
-    }
-  ]
+  }
 }
