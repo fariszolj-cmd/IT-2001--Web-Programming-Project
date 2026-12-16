@@ -126,15 +126,15 @@ INSERT INTO categories (category_id, name) VALUES
 
 INSERT INTO products (product_id, category_id, name, description, price, image_url) VALUES
   (1, 1, 'Teal Cotton Polo', 'Breathable pique cotton polo shirt in teal with a classic two-button collar.', 29.99, 'assets/images/items/1.jpg'),
-  (2, 1, 'Classic White T-Shirt', 'Soft 100% organic cotton crew-neck t-shirt. A wardrobe essential.', 14.99, NULL),
+  (2, 1, 'Classic White T-Shirt', 'Soft 100% organic cotton crew-neck t-shirt. A wardrobe essential.', 14.99, 'assets/images/items/tshirt-white.jpg'),
   (3, 2, 'Camel Hooded Parka', 'Warm winter parka with a faux-fur trimmed hood and four utility pockets.', 129.00, 'assets/images/items/2.jpg'),
-  (4, 2, 'Grey Zip Hoodie', 'Brushed fleece zip-up hoodie with kangaroo pockets.', 44.50, NULL),
+  (4, 2, 'Grey Zip Hoodie', 'Brushed fleece zip-up hoodie with kangaroo pockets.', 44.50, 'assets/images/items/hoodie-grey.jpg'),
   (5, 3, 'Denim Shorts', 'Five-pocket mid-wash denim shorts with a relaxed fit.', 34.99, 'assets/images/items/3.jpg'),
-  (6, 3, 'Slim Fit Chinos', 'Stretch cotton chinos in navy with a tapered leg.', 49.99, NULL),
+  (6, 3, 'Slim Fit Chinos', 'Stretch cotton chinos with a tapered leg, in navy, stone and khaki.', 49.99, 'assets/images/items/chinos.jpg'),
   (7, 4, 'Navy Leather High-Top Sneakers', 'Hand-finished leather high-tops with a cushioned rubber sole.', 89.00, 'assets/images/items/12.jpg'),
   (8, 5, 'Blue Everyday Backpack', 'Water-resistant 16 L backpack with a padded laptop pocket.', 59.90, 'assets/images/items/4.jpg'),
   (9, 5, 'Leather Laptop Sleeve', 'Tan full-grain leather sleeve for 13-inch laptops.', 39.00, 'assets/images/items/5.jpg'),
-  (10, 5, 'Wool Beanie', 'Ribbed merino wool beanie, one size fits all.', 19.99, NULL);
+  (10, 5, 'Wool Beanie', 'Chunky hand-knitted grey wool beanie, one size fits all.', 19.99, 'assets/images/items/beanie.jpg');
 
 INSERT INTO carts (cart_id, user_id) VALUES (1, 2);
 INSERT INTO cart_items (cart_id, product_id, quantity) VALUES (1, 7, 1);
