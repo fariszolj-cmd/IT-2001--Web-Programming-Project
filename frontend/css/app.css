@@ -1,0 +1,41 @@
+/* FarisCommerce additions on top of the Bootstrap template */
+#toast-area {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 2000;
+  max-width: 360px;
+}
+
+.img-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 120px;
+  background: linear-gradient(135deg, #eef3fb, #dde7f6);
+  color: #3367b4;
+  text-align: center;
+  padding: 10px;
+}
+.img-placeholder i { font-size: 42px; margin-bottom: 8px; }
+.img-placeholder span { font-size: 13px; color: #5a6b85; }
+.img-sm.img-placeholder { min-height: 0; height: 80px; width: 80px; padding: 4px; }
+.img-sm.img-placeholder i { font-size: 24px; margin: 0; }
+.img-sm.img-placeholder span { display: none; }
+
+.card-product-grid .img-wrap { display: block; }
+.product-hero img, .product-hero .img-placeholder { width: 100%; max-height: 420px; object-fit: contain; min-height: 300px; }
+
+.stat-card .h3 { margin-bottom: 0; }
+.admin-table td, .admin-table th { vertical-align: middle; white-space: nowrap; }
+.admin-table td.wrap { white-space: normal; min-width: 200px; }
+
+.external-thumb { height: 160px; object-fit: contain; background: #fff; padding: 8px; }
+
+@media (max-width: 576px) {
+  .section-header .widget-header { font-size: 14px; }
+  #toast-area { left: 16px; right: 16px; max-width: none; }
+}

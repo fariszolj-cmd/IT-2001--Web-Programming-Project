@@ -8,24 +8,21 @@
   <div class="container">
     <div class="row">
 
-      <div class="col-md-7">
+      <div class="col-md-7 mb-3">
         <div class="card">
           <div class="card-body">
             <h4 class="card-title mb-4">Send us a message</h4>
+            <p class="text-muted small">This opens your email app with the message ready to send.</p>
             <form id="contact-form">
               <div class="form-group">
-                <label>Name</label>
-                <input type="text" class="form-control" required>
+                <label for="contact-subject">Subject</label>
+                <input id="contact-subject" type="text" class="form-control" required maxlength="120">
               </div>
               <div class="form-group">
-                <label>Email</label>
-                <input type="email" class="form-control" required>
+                <label for="contact-message">Message</label>
+                <textarea id="contact-message" class="form-control" rows="5" required></textarea>
               </div>
-              <div class="form-group">
-                <label>Message</label>
-                <textarea class="form-control" rows="5" required></textarea>
-              </div>
-              <button type="submit" class="btn btn-primary">Send</button>
+              <button type="submit" class="btn btn-primary"><i class="fa fa-envelope"></i> Write email</button>
             </form>
           </div>
         </div>
@@ -35,8 +32,8 @@
         <div class="card">
           <div class="card-body">
             <h5 class="card-title">Get in touch</h5>
-            <p><i class="fa fa-envelope"></i> faris.zolj@stu.ibu.edu.ba</p>
-            <p class="mb-0"><i class="fa fa-phone"></i> +38765182566</p>
+            <p><i class="fa fa-envelope"></i> <a href="mailto:faris.zolj@stu.ibu.edu.ba">faris.zolj@stu.ibu.edu.ba</a></p>
+            <p class="mb-0"><i class="fa fa-phone"></i> <a href="tel:+38765182566">+38765182566</a></p>
           </div>
         </div>
       </div>

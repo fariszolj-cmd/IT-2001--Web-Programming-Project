@@ -1,3 +1,3 @@
 # AI Usage
 
-AI assistance: added entity services, bearer-token access control, CRUD routes, Swagger/OpenAPI docs, and external search. Secrets stay in local config.
+The detailed AI usage log is in [docs/AI_LOG.md](docs/AI_LOG.md). Instructions for AI assistants are in [AGENTS.md](AGENTS.md).
