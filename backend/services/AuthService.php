@@ -101,7 +101,7 @@ class AuthService
         return $user;
     }
 
-    *// finds user by email checks password returns jwt token
+    // finds user by email checks password returns jwt token
     private function issueToken(array $user): array
     {
         $now = time();
