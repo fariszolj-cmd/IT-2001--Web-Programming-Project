@@ -32,6 +32,7 @@ class ExternalSearchService
         if ($baseUrl === '') {
             throw new RuntimeException('The public product search URL is not configured.');
         }
+        /** Api */
         $payload = $this->requestJson(
             $baseUrl . '/products/search?' . http_build_query(['q' => $query, 'limit' => 20, 'skip' => ($page - 1) * 20])
         );
@@ -113,7 +114,7 @@ class ExternalSearchService
         }
         throw new RuntimeException('OLX returned an unexpected listings response.');
     }
-
+//* povlaci podatke sa API
     private function requestJson(string $url, array $headers = []): array
     {
         $timeout = (int) ($this->config['timeout_seconds'] ?? 5);

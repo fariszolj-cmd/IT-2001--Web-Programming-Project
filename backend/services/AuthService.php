@@ -42,7 +42,7 @@ class AuthService
 
         return $this->issueToken($user);
     }
-
+//** Login logic */
     public function login(array $data): array
     {
         $email = strtolower(trim((string) ($data['email'] ?? '')));
@@ -101,6 +101,7 @@ class AuthService
         return $user;
     }
 
+    *// finds user by email checks password returns jwt token
     private function issueToken(array $user): array
     {
         $now = time();

@@ -40,6 +40,7 @@ var Api = (function () {
     return deferred.promise();
   }
 
+  //* tipa register uzme post metodu iz auth.js i ide dalje
   return {
     request: request,
     get: function (path, options) { return request("GET", path, undefined, options); },

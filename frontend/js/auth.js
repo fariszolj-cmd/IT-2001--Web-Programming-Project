@@ -95,13 +95,17 @@ var Auth = (function () {
     }).always(function () { $btn.prop("disabled", false); });
   });
 
+  
+/** user clicks register */
   $(document).on("submit", "#register-form", function (e) {
     e.preventDefault();
     if ($("#register-password").val() !== $("#register-password2").val()) {
       UI.toast("The passwords do not match.", "warning");
       return;
     }
+    
     var $btn = $(this).find("button[type=submit]").prop("disabled", true);
+    /**user registers */
     Api.post("/auth/register", {
       name: $("#register-name").val(),
       email: $("#register-email").val(),

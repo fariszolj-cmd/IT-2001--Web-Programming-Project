@@ -9,7 +9,7 @@ require_once __DIR__ . '/../services/AuthService.php';
  * Verifies the token signature and expiry, loads the user from the database and
  * stores it with Flight::set('user', ...) for the next middleware and the route.
  */
-class AuthMiddleware
+class AuthMiddlewarehash
 {
     public function before(array $params): void
     {

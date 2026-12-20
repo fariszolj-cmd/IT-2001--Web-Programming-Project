@@ -3,6 +3,8 @@
 require_once __DIR__ . '/EntityService.php';
 require_once __DIR__ . '/../dao/UserDao.php';
 
+
+/** adding new users  */
 class UserService extends EntityService
 {
     public const ROLES = ['admin', 'user'];
@@ -28,6 +30,7 @@ class UserService extends EntityService
             throw new InvalidArgumentException($field . ' must be a string.');
         }
 
+        //** HASH password */
         if ($field === 'password') {
             if (strlen($value) < 8 || strlen($value) > 72) {
                 throw new InvalidArgumentException('Password must be between 8 and 72 characters.');

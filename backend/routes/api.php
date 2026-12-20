@@ -69,7 +69,7 @@ Flight::map('methodNotFound', static fn () => ErrorHandlerMiddleware::handle(new
 Flight::route('POST /api/auth/register', static function (): void {
     Flight::json((new AuthService(Database::getConnection()))->register(json_body()), 201);
 });
-
+/** povez sa kontrolerom */
 Flight::route('POST /api/auth/login', static function (): void {
     Flight::json((new AuthService(Database::getConnection()))->login(json_body()));
 });

@@ -45,7 +45,7 @@ abstract class BaseDao
 
         return $row === false ? null : $this->strip($row);
     }
-
+/** saving a user */
     public function create(array $data): array
     {
         $data = $this->validateData($data);
