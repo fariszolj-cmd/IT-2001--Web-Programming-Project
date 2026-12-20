@@ -12,6 +12,7 @@
         { name: "description", label: "Description", type: "textarea" }
       ]
     },
+    /**form for adding new users */
     categories: { label: "Categories", key: "category_id", fields: [{ name: "name", label: "Name", type: "text", required: true }] },
     users: {
       label: "Users", key: "user_id", fields: [
@@ -100,7 +101,7 @@
       );
     });
   }
-
+/**Table with users */
   function loadEntity(name) {
     var config = ENTITIES[name];
     current = { entity: name, rows: [], refs: {}, editing: null };
@@ -127,7 +128,7 @@
     if (field.name === "status") return Account.statusBadge(value);
     return UI.esc(value);
   }
-
+/** Users */
   function renderTable() {
     var config = ENTITIES[current.entity];
     var fields = config.fields.filter(function (f) { return !f.hideInTable; });

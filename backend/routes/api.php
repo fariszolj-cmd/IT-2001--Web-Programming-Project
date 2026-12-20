@@ -14,7 +14,7 @@ require_once __DIR__ . '/../services/ExternalSearchService.php';
  * Route overview
  *   Public:        POST /api/auth/register, POST /api/auth/login,
  *                  GET  /api/products[/id], GET /api/categories[/id], GET /api/external-search
- *   Logged in:     GET  /api/auth/me, /api/my/... (own cart, checkout, own orders)
+ *   Logged in:     GET  /api/auth/me, PUT /api/my/password, /api/my/... (own cart, checkout, own orders)
  *   Admin only:    full CRUD on every entity: /api/{entity}[/{id}], GET /api/admin/stats
  *
  * Errors are thrown as exceptions and turned into JSON by ErrorHandlerMiddleware.
@@ -96,6 +96,8 @@ Flight::route('GET /api/external-search', static function (): void {
 // ---------- Any logged-in user (admin or user) ----------
 Flight::group('/api', static function (): void {
     Flight::route('GET /auth/me', static fn () => Flight::json(AuthMiddleware::user()));
+    Flight::route('PUT /my/password', static fn () =>
+        Flight::json((new AuthService(Database::getConnection()))->changePassword(current_user_id(), json_body())));
 
     Flight::route('GET /my/cart', static fn () => Flight::json(shop()->getCart(current_user_id())));
     Flight::route('POST /my/cart/items', static fn () => Flight::json(shop()->addToCart(current_user_id(), json_body()), 201));

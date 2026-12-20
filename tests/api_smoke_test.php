@@ -85,6 +85,15 @@ req('GET', '/api/auth/me', 401);
 req('GET', '/api/auth/me', 401, 'not.a.valid-token');
 req('GET', '/api/auth/me', 401, substr($ADMIN, 0, -3) . 'abc'); // tampered signature
 
+section('Change own password');
+req('PUT', '/api/my/password', 401, null, ['current_password' => 'Secret123', 'new_password' => 'Changed123']);
+req('PUT', '/api/my/password', 400, $NEW, ['current_password' => 'wrong-password', 'new_password' => 'Changed123']);
+req('PUT', '/api/my/password', 400, $NEW, ['current_password' => 'Secret123', 'new_password' => 'short']);
+req('PUT', '/api/my/password', 400, $NEW, []);
+req('PUT', '/api/my/password', 200, $NEW, ['current_password' => 'Secret123', 'new_password' => 'Changed123']);
+req('POST', '/api/auth/login', 401, null, ['email' => $newEmail, 'password' => 'Secret123']); // old password no longer works
+req('POST', '/api/auth/login', 200, null, ['email' => $newEmail, 'password' => 'Changed123']);
+
 section('Public catalog (no login needed)');
 $products = req('GET', '/api/products', 200);
 check(count($products ?? []) >= 10, 'at least 10 products are available');

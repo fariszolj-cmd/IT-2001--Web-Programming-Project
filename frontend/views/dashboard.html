@@ -11,6 +11,26 @@
         <div class="card mb-3">
           <div class="card-body" id="dashboard-profile"></div>
         </div>
+        <div class="card mb-3">
+          <div class="card-body">
+            <h6 class="mb-3">Change password</h6>
+            <form id="password-form">
+              <div class="form-group">
+                <label for="pw-current" class="small">Current password</label>
+                <input type="password" class="form-control" id="pw-current" required autocomplete="current-password">
+              </div>
+              <div class="form-group">
+                <label for="pw-new" class="small">New password</label>
+                <input type="password" class="form-control" id="pw-new" required minlength="8" maxlength="72" autocomplete="new-password">
+              </div>
+              <div class="form-group">
+                <label for="pw-confirm" class="small">Repeat new password</label>
+                <input type="password" class="form-control" id="pw-confirm" required minlength="8" maxlength="72" autocomplete="new-password">
+              </div>
+              <button type="submit" class="btn btn-outline-primary btn-block">Save new password</button>
+            </form>
+          </div>
+        </div>
         <a class="btn btn-primary btn-block admin-only d-none" href="#admin"><i class="fa fa-user-shield"></i> Open admin panel</a>
         <a class="btn btn-light btn-block js-logout" href="#home"><i class="fa fa-power-off"></i> Log out</a>
       </aside>
