@@ -39,3 +39,11 @@ This log records where AI tools were used in the FarisCommerce project, what the
   - OpenAPI file validated with `openapi-spec-validator`; Swagger UI loads all operations.
   - Screenshots of each page were reviewed.
 - **Reviewed by student:** _add your notes here after reviewing the changes_
+
+## 2026-12-19 – Users can change their own password
+
+- **Tool:** Claude Code (Claude Opus 5.5)
+- **Task:** Let a logged-in user change their own password, kept simple.
+- **Output:** `AuthService::changePassword()` checks the current password with `password_verify()` and saves the new one as a bcrypt hash (8–72 characters); new route `PUT /api/my/password` (logged in, user id taken from the JWT); "Change password" form on the My account page; OpenAPI entry; info/warning log lines.
+- **Verification:** `php tests/api_smoke_test.php`: 103/103 passed, including 7 new checks (no token 401, wrong current password 400, too short 400, empty body 400, success 200, old password rejected, new password accepted). Also tested with curl against the running API, and syntax-checked the frontend JavaScript.
+- **Reviewed by student:** _add your notes here_

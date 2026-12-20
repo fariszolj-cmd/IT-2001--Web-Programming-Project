@@ -63,6 +63,28 @@ class AuthService
         return $this->issueToken($row);
     }
 
+    /** A logged-in user changes their own password; the current password must be correct. */
+    public function changePassword(int $userId, array $data): array
+    {
+        $current = (string) ($data['current_password'] ?? '');
+        $new = (string) ($data['new_password'] ?? '');
+        if ($current === '' || $new === '') {
+            throw new InvalidArgumentException('Current password and new password are required.');
+        }
+
+        $user = $this->users->findById($userId);
+        $row = $user === null ? null : $this->users->findByEmailWithPassword($user['email']);
+        if ($row === null || !password_verify($current, $row['password_hash'])) {
+            Logger::warning('Password change failed: wrong current password', ['user_id' => $userId]);
+            throw new InvalidArgumentException('Your current password is incorrect.');
+        }
+
+        (new UserService($this->pdo))->update($userId, ['password' => $new]);
+        Logger::info('Password changed', ['user_id' => $userId]);
+
+        return ['message' => 'Password changed.'];
+    }
+
     /** Verifies a JWT and returns the current user row from the database. */
     public function userFromToken(string $token): array
     {

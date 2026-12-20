@@ -3,6 +3,9 @@
 (function () {
   function app() { return document.getElementById("app"); }
 
+  // Default view: the page shown when the URL has no #hash (e.g. http://127.0.0.1:5500/)
+  var DEFAULT_VIEW = "home";
+
   // access: "auth" = must be logged in, "admin" = must be an admin
   var routes = {
     home: { view: "views/home.html" },
@@ -17,6 +20,7 @@
     checkout: { view: "views/checkout.html", access: "auth" },
     "order-complete": { view: "views/order_complete.html", access: "auth" },
     dashboard: { view: "views/dashboard.html", access: "auth" },
+    //** only admin can see */
     admin: { view: "views/admin.html", access: "admin" }
   };
 
@@ -29,7 +33,7 @@
       var kv = pair.split("=");
       params[decodeURIComponent(kv[0])] = decodeURIComponent((kv[1] || "").replace(/\+/g, " "));
     });
-    return { route: parts[0] || "home", params: params };
+    return { route: parts[0] || DEFAULT_VIEW, params: params };
   }
 
   function message(title, text) {
@@ -50,6 +54,7 @@
       window.location.hash = "#signin";
       return;
     }
+    /** must be admin */
     if (route.access === "admin" && !Auth.isAdmin()) {
       message("403 – Access denied", "This page is only available to administrators.");
       UI.toast("You don't have permission to open that page.", "danger");

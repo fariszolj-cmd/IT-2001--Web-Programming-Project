@@ -50,6 +50,20 @@ var Account = (function () {
     });
   }
 
+  // Change password form (any logged-in user)
+  $(document).on("submit", "#password-form", function (e) {
+    e.preventDefault();
+    var newPassword = $("#pw-new").val();
+    if (newPassword !== $("#pw-confirm").val()) {
+      UI.toast("The new passwords do not match.", "warning");
+      return;
+    }
+    Api.put("/my/password", { current_password: $("#pw-current").val(), new_password: newPassword }).done(function () {
+      $("#password-form")[0].reset();
+      UI.toast("Your password has been changed.", "success");
+    });
+  });
+
   $(document).on("viewLoaded", function (e, route) {
     if (route === "dashboard") render();
   });
