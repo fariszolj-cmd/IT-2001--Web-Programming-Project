@@ -39,7 +39,7 @@ class UserService extends EntityService
         }
 
         $value = trim($value);
-        if ($field === 'name' && ($value === '' || strlen($value) > 120)) {
+        if ($field === 'name' && ($value === '' || mb_strlen($value) > 120)) {
             throw new InvalidArgumentException('Name must be between 1 and 120 characters.');
         }
         if ($field === 'email') {

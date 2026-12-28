@@ -33,10 +33,19 @@ class Database
         $config['username'] = $env(['DB_USER', 'MYSQLUSER']) ?? ($config['username'] ?? '');
         $config['password'] = $env(['DB_PASSWORD', 'MYSQLPASSWORD']) ?? ($config['password'] ?? '');
         $config['charset'] = $env(['DB_CHARSET']) ?? ($config['charset'] ?? 'utf8mb4');
+        $config['ssl_ca'] = $env(['DB_SSL_CA']) ?? ($config['ssl_ca'] ?? '');
         $config['jwt_secret'] = $env(['JWT_SECRET']) ?? ($config['jwt_secret'] ?? '');
         $config['jwt_ttl_seconds'] = (int) ($env(['JWT_TTL_SECONDS']) ?? ($config['jwt_ttl_seconds'] ?? 86400));
         $config['timezone'] = $env(['APP_TIMEZONE']) ?? ($config['timezone'] ?? 'Europe/Sarajevo');
         $config['log_dir'] = $env(['LOG_DIR']) ?? ($config['log_dir'] ?? __DIR__ . '/../logs');
+
+        // Public defaults, so the external API also works without config.local.php (hosted deployment).
+        $config['external_api'] = array_merge([
+            'timeout_seconds' => 5,
+            'dummyjson_base_url' => 'https://dummyjson.com',
+            'olx_base_url' => 'https://api.olx.ba',
+            'olx_api_token' => '',
+        ], $config['external_api'] ?? []);
 
         $cors = $env(['CORS_ALLOWED_ORIGINS']);
         if ($cors !== null) {
@@ -73,10 +82,16 @@ class Database
             $config['charset'] ?? 'utf8mb4'
         );
 /**konekcija sa bazom */
-        return self::$connection = new PDO($dsn, $config['username'], $config['password'], [
+        $options = [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
-        ]);
+        ];
+        // Hosted databases often require TLS: DB_SSL_CA is the path to the provider's CA certificate.
+        if ($config['ssl_ca'] !== '') {
+            $options[PDO::MYSQL_ATTR_SSL_CA] = $config['ssl_ca'];
+        }
+
+        return self::$connection = new PDO($dsn, $config['username'], $config['password'], $options);
     }
 }

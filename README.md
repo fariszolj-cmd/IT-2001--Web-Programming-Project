@@ -55,6 +55,7 @@ Render checklist. Configure these environment variables in the web service:
 | Variable | Purpose |
 |---|---|
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Application database connection (Railway/MySQL variable names such as `MYSQLHOST` are also supported) |
+| `DB_SSL_CA` | CA certificate path when the database requires TLS (`/etc/ssl/certs/ca-certificates.crt` for TiDB Cloud) |
 | `JWT_SECRET` | Long random JWT signing secret |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated origins (normally the deployed application URL) |
 | `JWT_TTL_SECONDS`, `APP_TIMEZONE`, `LOG_DIR` | Optional application settings |

@@ -88,7 +88,15 @@
         .map(function (k) { return k + "=" + encodeURIComponent(next[k]); }).join("&");
       window.location.hash = "#store" + (query ? "?" + query : "");
     }
-    $("#price-apply").off("click").on("click", function () { update({ min: $("#price-min").val(), max: $("#price-max").val() }); });
+    $("#price-apply").off("click").on("click", function () {
+      var min = $("#price-min").val();
+      var max = $("#price-max").val();
+      if (Number(min) < 0 || Number(max) < 0 || (min !== "" && max !== "" && Number(min) > Number(max))) {
+        UI.toast("Enter a valid price range: 0 or more, with min not above max.", "warning");
+        return;
+      }
+      update({ min: min, max: max });
+    });
     $("#store-sort").off("change").on("change", function () { update({ sort: $(this).val() }); });
   }
 

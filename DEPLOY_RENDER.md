@@ -6,22 +6,25 @@ Render does not provide a managed MySQL service, so use a MySQL-compatible hoste
 database (for example Aiven or another provider) and connect it to the Render web
 service.
 
-## 1. Create the external MySQL database
+## 1. Create the external MySQL database (TiDB Cloud Starter, free)
 
-1. Create a MySQL 8-compatible database and obtain host, port, database name,
-   username and password.
-2. Import [`backend/database.sql`](./backend/database.sql) through the provider's
-   SQL console or a MySQL client.
-3. For a provider that uses an SSL-required connection, configure TLS separately
-   in the database provider; this application currently uses normal PDO MySQL
-   TCP and may require provider-specific PDO TLS support.
+TiDB is MySQL-compatible and its Starter tier needs no payment card.
+(Aiven no longer offers free MySQL.)
+
+1. Sign up at https://tidbcloud.com and create a **Starter** instance in a
+   European region.
+2. Open **Connect** and note the host, port (4000), user and password.
+3. Import [`backend/database.sql`](./backend/database.sql) with the SQL editor
+   or a MySQL client with TLS enabled. It creates the `fariscommerce` database.
+   Re-importing it drops and recreates all tables.
 
 ## 2. Create the Render service
 
 1. Push the repository to GitHub and choose **New > Blueprint** in Render.
 2. Select the repository. Render reads `render.yaml`.
 3. Enter the external database values for `DB_HOST`, `DB_PORT`, `DB_NAME`,
-   `DB_USER` and `DB_PASSWORD`.
+   `DB_USER` and `DB_PASSWORD`. Use `DB_PORT=4000` and `DB_NAME=fariscommerce`.
+   `DB_SSL_CA` is already set by `render.yaml`.
 4. Set `CORS_ALLOWED_ORIGINS` to the deployed Render URL (for example
    `https://your-service.onrender.com`) only if the frontend and API use different
    origins. The included Docker deployment serves both on the same origin, so it
@@ -30,6 +33,9 @@ service.
 
 Render Blueprints can leave secret values unspecified; enter them in the Render
 dashboard for the service before the first healthy deployment.
+
+The free Render service sleeps after 15 minutes without traffic, so the first
+request after that takes about a minute.
 
 ## 3. Verify the deployment
 

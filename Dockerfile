@@ -14,6 +14,8 @@ RUN apt-get update \
 WORKDIR /var/www/html
 COPY . /var/www/html
 COPY --from=dependencies /app/vendor /var/www/html/vendor
+# Apache runs as www-data and must be able to write info.log and error.log
+RUN chown -R www-data:www-data /var/www/html/backend/logs
 COPY deploy/apache.conf /etc/apache2/sites-available/000-default.conf
 
 EXPOSE 80

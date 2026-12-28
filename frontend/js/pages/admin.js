@@ -5,20 +5,20 @@
   var ENTITIES = {
     products: {
       label: "Products", key: "product_id", fields: [
-        { name: "name", label: "Name", type: "text", required: true },
+        { name: "name", label: "Name", type: "text", required: true, maxlength: 180 },
         { name: "category_id", label: "Category", type: "ref", ref: "categories", required: true },
         { name: "price", label: "Price", type: "number", step: "0.01", required: true },
-        { name: "image_url", label: "Image URL", type: "text", help: "e.g. assets/images/items/1.jpg or https://…" },
-        { name: "description", label: "Description", type: "textarea" }
+        { name: "image_url", label: "Image URL", type: "text", maxlength: 255, help: "e.g. assets/images/items/1.jpg or https://…" },
+        { name: "description", label: "Description", type: "textarea", maxlength: 2000 }
       ]
     },
     /**form for adding new users */
-    categories: { label: "Categories", key: "category_id", fields: [{ name: "name", label: "Name", type: "text", required: true }] },
+    categories: { label: "Categories", key: "category_id", fields: [{ name: "name", label: "Name", type: "text", required: true, maxlength: 120 }] },
     users: {
       label: "Users", key: "user_id", fields: [
-        { name: "name", label: "Name", type: "text", required: true },
-        { name: "email", label: "Email", type: "email", required: true },
-        { name: "password", label: "Password", type: "password", requiredOnCreate: true, hideInTable: true, help: "Leave empty to keep the current password." },
+        { name: "name", label: "Name", type: "text", required: true, maxlength: 120 },
+        { name: "email", label: "Email", type: "email", required: true, maxlength: 190 },
+        { name: "password", label: "Password", type: "password", maxlength: 72, requiredOnCreate: true, hideInTable: true, help: "Leave empty to keep the current password." },
         { name: "role", label: "Role", type: "select", options: ["user", "admin"], required: true },
         { name: "created_at", label: "Created", readOnly: true }
       ]
@@ -33,7 +33,7 @@
       label: "Order items", key: "item_id", fields: [
         { name: "order_id", label: "Order", type: "ref", ref: "orders", required: true },
         { name: "product_id", label: "Product", type: "ref", ref: "products", required: true },
-        { name: "quantity", label: "Quantity", type: "number", step: "1", required: true }
+        { name: "quantity", label: "Quantity", type: "number", step: "1", min: 1, max: 99, required: true }
       ]
     },
     payments: {
@@ -51,7 +51,7 @@
       label: "Cart items", key: "cart_item_id", fields: [
         { name: "cart_id", label: "Cart", type: "ref", ref: "carts", required: true },
         { name: "product_id", label: "Product", type: "ref", ref: "products", required: true },
-        { name: "quantity", label: "Quantity", type: "number", step: "1", required: true }
+        { name: "quantity", label: "Quantity", type: "number", step: "1", min: 1, max: 99, required: true }
       ]
     }
   };
@@ -165,6 +165,7 @@
     var id = "field-" + field.name;
     var required = field.required || (creating && field.requiredOnCreate) ? " required" : "";
     var v = value === null || value === undefined ? "" : value;
+    var maxlength = field.maxlength ? ' maxlength="' + field.maxlength + '"' : "";
     var control;
 
     if (field.type === "ref") {
@@ -177,10 +178,11 @@
       control = '<select class="form-control" id="' + id + '" name="' + field.name + '"' + required + ">" +
         field.options.map(function (o) { return '<option value="' + o + '"' + (o === v ? " selected" : "") + ">" + o + "</option>"; }).join("") + "</select>";
     } else if (field.type === "textarea") {
-      control = '<textarea class="form-control" rows="3" id="' + id + '" name="' + field.name + '">' + UI.esc(v) + "</textarea>";
+      control = '<textarea class="form-control" rows="3" id="' + id + '" name="' + field.name + '"' + maxlength + '>' + UI.esc(v) + "</textarea>";
     } else {
       control = '<input class="form-control" id="' + id + '" name="' + field.name + '" type="' + field.type + '"' +
-        (field.step ? ' step="' + field.step + '" min="0"' : "") +
+        (field.step ? ' step="' + field.step + '" min="' + (field.min || 0) + '"' : "") +
+        (field.max ? ' max="' + field.max + '"' : "") + maxlength +
         (field.type === "password" ? ' minlength="8" autocomplete="new-password"' : "") +
         ' value="' + (field.type === "password" ? "" : UI.esc(v)) + '"' + required + ">";
     }

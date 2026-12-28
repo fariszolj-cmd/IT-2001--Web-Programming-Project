@@ -62,3 +62,11 @@ This log records where AI tools were used in the FarisCommerce project, what the
 - **Output:** Added login/register client-side validation, environment-variable support to the database configuration, Docker/Apache deployment configuration for serving the SPA and API from one origin, and deployment instructions in the README.
 - **Verification:** Pending local PHP/JavaScript syntax and container configuration checks; public deployment and live URL require a hosting account and database credentials.
 - **Reviewed by student:** _add your notes here_
+
+## 2026-12-28 – Milestone 5 deployment fixes
+
+- **Tool:** Claude (Claude Sonnet 5.6)
+- **Task:** Check Milestone 5 requirements and fix what would break the deployment.
+- **Output:** Fixed Apache rewrites (`/api` and `/docs` returned 404), gave Apache write access to the log folder, added default external API settings for env-only hosting, added `DB_SSL_CA` for TLS databases, tightened some client and server validations, updated the deploy guide for TiDB Cloud.
+- **Verification:** `tests/api_smoke_test.php` against Apache with the project's vhost and environment-only configuration (102 passed; the live DummyJSON search needs internet, which the test environment did not have). Docker image and hosted database not tested.
+- **Reviewed by student:** _add your notes here_
