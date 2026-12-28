@@ -12,15 +12,46 @@ class Database
         }
 
         $configPath = __DIR__ . '/config.local.php';
-        if (!is_file($configPath)) {
-            throw new RuntimeException(
-                'Missing backend/config/config.local.php. Copy config.example.php and set local credentials.'
-            );
+        $config = [];
+        if (is_file($configPath)) {
+            $loaded = require $configPath;
+            if (!is_array($loaded)) {
+                throw new RuntimeException('The local configuration must return an array.');
+            }
+            $config = $loaded;
         }
 
-        $config = require $configPath;
-        if (!is_array($config)) {
-            throw new RuntimeException('The local configuration must return an array.');
+        $env = static fn (array $names): ?string => array_reduce(
+            $names,
+            static fn (?string $found, string $name) => $found ?? (getenv($name) !== false ? getenv($name) : null),
+            null
+        );
+
+        $config['host'] = $env(['DB_HOST', 'MYSQLHOST']) ?? ($config['host'] ?? '127.0.0.1');
+        $config['port'] = (int) ($env(['DB_PORT', 'MYSQLPORT']) ?? ($config['port'] ?? 3306));
+        $config['database'] = $env(['DB_NAME', 'MYSQLDATABASE']) ?? ($config['database'] ?? '');
+        $config['username'] = $env(['DB_USER', 'MYSQLUSER']) ?? ($config['username'] ?? '');
+        $config['password'] = $env(['DB_PASSWORD', 'MYSQLPASSWORD']) ?? ($config['password'] ?? '');
+        $config['charset'] = $env(['DB_CHARSET']) ?? ($config['charset'] ?? 'utf8mb4');
+        $config['jwt_secret'] = $env(['JWT_SECRET']) ?? ($config['jwt_secret'] ?? '');
+        $config['jwt_ttl_seconds'] = (int) ($env(['JWT_TTL_SECONDS']) ?? ($config['jwt_ttl_seconds'] ?? 86400));
+        $config['timezone'] = $env(['APP_TIMEZONE']) ?? ($config['timezone'] ?? 'Europe/Sarajevo');
+        $config['log_dir'] = $env(['LOG_DIR']) ?? ($config['log_dir'] ?? __DIR__ . '/../logs');
+
+        $cors = $env(['CORS_ALLOWED_ORIGINS']);
+        if ($cors !== null) {
+            $config['cors_allowed_origins'] = array_values(array_filter(array_map('trim', explode(',', $cors))));
+        } elseif (!isset($config['cors_allowed_origins'])) {
+            $config['cors_allowed_origins'] = [];
+        }
+
+        if (!is_file($configPath) && $env(['DB_HOST', 'MYSQLHOST']) === null) {
+            throw new RuntimeException(
+                'Missing backend/config/config.local.php. Copy config.example.php and set local credentials, or provide DB_* environment variables.'
+            );
+        }
+        if ($config['jwt_secret'] === '') {
+            throw new RuntimeException('A JWT_SECRET or jwt_secret configuration value is required.');
         }
 
         return self::$config = $config;

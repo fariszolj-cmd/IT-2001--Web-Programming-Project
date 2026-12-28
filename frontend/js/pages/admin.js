@@ -82,7 +82,7 @@
 
   function renderOverview() {
     $("#admin-content").html(UI.loading());
-    Api.get("/admin/stats").done(function (stats) {
+    AdminService.stats().done(function (stats) {
       var cards = Object.keys(stats.counts).map(function (name) {
         return '<div class="col-6 col-md-3 mb-3"><a href="#admin?entity=' + name + '" class="card card-body stat-card text-dark">' +
           '<span class="text-muted small">' + ENTITIES[name].label + '</span><div class="h3">' + stats.counts[name] + "</div></a></div>";
@@ -109,7 +109,7 @@
 
     var refNames = config.fields.filter(function (f) { return f.type === "ref"; }).map(function (f) { return f.ref; })
       .filter(function (v, i, a) { return a.indexOf(v) === i; });
-    var requests = [Api.get("/" + name)].concat(refNames.map(function (r) { return Api.get("/" + r); }));
+    var requests = [AdminService.list(name)].concat(refNames.map(function (r) { return AdminService.list(r); }));
 
     $.when.apply($, requests).done(function () {
       var results = Array.prototype.slice.call(arguments);
@@ -214,8 +214,8 @@
     });
 
     var request = creating
-      ? Api.post("/" + current.entity, data)
-      : Api.patch("/" + current.entity + "/" + current.editing[config.key], data);
+      ? AdminService.create(current.entity, data)
+      : AdminService.update(current.entity, current.editing[config.key], data);
     request.done(function () {
       $("#admin-modal").modal("hide");
       UI.toast(creating ? "Created." : "Saved.", "success");
@@ -234,7 +234,7 @@
   $(document).on("click", "#admin-content .js-delete", function () {
     var id = $(this).closest("tr").data("id");
     if (!window.confirm("Delete " + ENTITIES[current.entity].label.toLowerCase() + " #" + id + "?")) return;
-    Api.del("/" + current.entity + "/" + id).done(function () {
+    AdminService.remove(current.entity, id).done(function () {
       UI.toast("Deleted.", "success");
       loadEntity(current.entity);
     });

@@ -38,18 +38,18 @@
 
   function loadCart() {
     $("#cart-content").html(UI.loading());
-    Api.get("/my/cart").done(renderCart);
+    ShopService.cart().done(renderCart);
   }
 
   $(document).on("click", "#cart-content .js-qty", function () {
     var $row = $(this).closest("tr");
     var qty = parseInt($row.find("input").val(), 10) + parseInt($(this).data("step"), 10);
     if (qty < 1) return;
-    Api.patch("/my/cart/items/" + $row.data("product"), { quantity: qty }).done(renderCart);
+    ShopService.updateItem($row.data("product"), qty).done(renderCart);
   });
 
   $(document).on("click", "#cart-content .js-remove", function () {
-    Api.del("/my/cart/items/" + $(this).closest("tr").data("product")).done(function (cart) {
+    ShopService.removeItem($(this).closest("tr").data("product")).done(function (cart) {
       renderCart(cart);
       UI.toast("Removed from cart.", "info");
     });
@@ -58,7 +58,7 @@
   function renderCheckout() {
     var user = Auth.user();
     $("#checkout-content").html(UI.loading());
-    Api.get("/my/cart").done(function (cart) {
+    ShopService.cart().done(function (cart) {
       if (!cart.items.length) {
         $("#checkout-content").html('<div class="card card-body text-center"><p>Your cart is empty.</p><a href="#store" class="btn btn-primary">Go shopping</a></div>');
         return;
@@ -83,7 +83,7 @@
 
   $(document).on("click", "#place-order", function () {
     var $btn = $(this).prop("disabled", true);
-    Api.post("/my/checkout").done(function (order) {
+    ShopService.checkout().done(function (order) {
       $("#cart-count").text("0");
       window.location.hash = "#order-complete?id=" + order.order_id;
     }).fail(function () { $btn.prop("disabled", false); });
@@ -91,7 +91,7 @@
 
   function renderInvoice(params) {
     $("#order-invoice").html(UI.loading());
-    Api.get("/my/orders/" + encodeURIComponent(params.id || "")).done(function (order) {
+    ShopService.order(params.id || "").done(function (order) {
       $("#order-invoice").html(Account.orderCard(order));
     });
   }

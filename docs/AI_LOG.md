@@ -38,6 +38,13 @@ This log records where AI tools were used in the FarisCommerce project, what the
   - Browser test with Playwright (headless Chromium): 20/20 flows passed with no console errors – guest browsing and filters, 401 redirect when a guest adds to cart, register, login, cart changes, checkout, dashboard, 403 for a user on the admin panel, admin creating/editing/deleting products and users, mobile viewport.
   - OpenAPI file validated with `openapi-spec-validator`; Swagger UI loads all operations.
   - Screenshots of each page were reviewed.
+
+## 2026-12-28 – Milestone 5 repository preparation
+
+- **Tool:** Copilot SDK (AI coding assistant)
+- **Task:** Audit Milestone 5 frontend MVC and validation requirements and prepare a Render deployment.
+- **Output:** Added an explicit frontend service layer (`frontend/js/services.js`) and moved controller/page/backend calls behind those services so page scripts do not call `Api` directly. Added `render.yaml` and `DEPLOY_RENDER.md`, and updated the README deployment section for Render plus an external MySQL provider.
+- **Verification:** Searched frontend JavaScript for direct `Api.*` calls outside `api.js` and `services.js`; syntax-checked changed JavaScript and PHP files locally where tooling permits. Live Render deployment and database connection remain pending because hosting credentials and the public URL were not provided.
 - **Reviewed by student:** _add your notes here after reviewing the changes_
 
 ## 2026-12-19 – Users can change their own password
@@ -46,4 +53,12 @@ This log records where AI tools were used in the FarisCommerce project, what the
 - **Task:** Let a logged-in user change their own password, kept simple.
 - **Output:** `AuthService::changePassword()` checks the current password with `password_verify()` and saves the new one as a bcrypt hash (8–72 characters); new route `PUT /api/my/password` (logged in, user id taken from the JWT); "Change password" form on the My account page; OpenAPI entry; info/warning log lines.
 - **Verification:** `php tests/api_smoke_test.php`: 103/103 passed, including 7 new checks (no token 401, wrong current password 400, too short 400, empty body 400, success 200, old password rejected, new password accepted). Also tested with curl against the running API, and syntax-checked the frontend JavaScript.
+- **Reviewed by student:** _add your notes here_
+
+## 2026-12-26 – Milestone 5 frontend validation and deployment preparation
+
+- **Tool:** Copilot SDK in VS Code
+- **Task:** Prepare Milestone 5 work for frontend validation and deployment.
+- **Output:** Added login/register client-side validation, environment-variable support to the database configuration, Docker/Apache deployment configuration for serving the SPA and API from one origin, and deployment instructions in the README.
+- **Verification:** Pending local PHP/JavaScript syntax and container configuration checks; public deployment and live URL require a hosting account and database credentials.
 - **Reviewed by student:** _add your notes here_

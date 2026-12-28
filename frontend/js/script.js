@@ -12,7 +12,7 @@ $(document).ready(function () {
   });
 
   // categories dropdown in the header, loaded from the API
-  Api.get("/categories", { quiet: true }).done(function (categories) {
+  CatalogService.categories({ quiet: true }).done(function (categories) {
     var html = '<a class="dropdown-item" href="#store">All products</a>';
     categories.forEach(function (c) {
       html += '<a class="dropdown-item" href="#store?category=' + c.category_id + '">' + UI.esc(c.name) + "</a>";

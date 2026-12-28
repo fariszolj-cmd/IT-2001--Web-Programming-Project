@@ -38,6 +38,32 @@ php -S 127.0.0.1:5500 -t frontend                     # website (Terminal 2)
 
 Re-importing `database.sql` resets all data to these samples.
 
+## Deployment
+
+**Live link:** Not deployed yet. Add the public Render URL here after the
+web service and external MySQL database are connected.
+
+Render hosts the Dockerized PHP/Apache application. Render does not provide a
+managed MySQL service, so the database must be hosted by a MySQL-compatible
+provider and connected through environment variables. The container serves the
+SPA and API from the same origin.
+
+The included `Dockerfile`, `deploy/apache.conf` and `render.yaml` provide the
+deployment setup. See [DEPLOY_RENDER.md](./DEPLOY_RENDER.md) for the step-by-step
+Render checklist. Configure these environment variables in the web service:
+
+| Variable | Purpose |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Application database connection (Railway/MySQL variable names such as `MYSQLHOST` are also supported) |
+| `JWT_SECRET` | Long random JWT signing secret |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated origins (normally the deployed application URL) |
+| `JWT_TTL_SECONDS`, `APP_TIMEZONE`, `LOG_DIR` | Optional application settings |
+
+Import `backend/database.sql` into the hosted MySQL database, set the variables
+above, deploy the repository, and verify `/api/products`, `/docs`,
+`/openapi.json`, registration/login, checkout, and
+`/api/external-search?q=shirt`.
+
 ## Tests
 
 ```sh

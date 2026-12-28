@@ -28,7 +28,7 @@ var Account = (function () {
 
   function render() {
     $("#dashboard-orders").html(UI.loading());
-    Api.get("/auth/me").done(function (me) {
+    AuthApiService.me().done(function (me) {
       $("#dashboard-title").text("Welcome, " + me.name);
       $("#dashboard-profile").html(
         '<h6 class="mb-1">' + UI.esc(me.name) + "</h6>" +
@@ -37,7 +37,7 @@ var Account = (function () {
         '<p class="text-muted small mt-2 mb-0">Member since ' + UI.esc(String(me.created_at).slice(0, 10)) + "</p>"
       );
     });
-    $.when(Api.get("/my/orders"), Api.get("/my/cart")).done(function (orders, cart) {
+    $.when(ShopService.orders(), ShopService.cart()).done(function (orders, cart) {
       var spent = orders.filter(function (o) { return o.payment_status === "paid"; })
         .reduce(function (sum, o) { return sum + Number(o.total); }, 0);
       $("#dashboard-stats").html(
@@ -53,12 +53,21 @@ var Account = (function () {
   // Change password form (any logged-in user)
   $(document).on("submit", "#password-form", function (e) {
     e.preventDefault();
-    var newPassword = $("#pw-new").val();
+    var currentPassword = String($("#pw-current").val());
+    var newPassword = String($("#pw-new").val());
+    if (!currentPassword) {
+      UI.toast("Current password is required.", "warning");
+      return;
+    }
+    if (newPassword.length < 8 || newPassword.length > 72) {
+      UI.toast("New password must be between 8 and 72 characters.", "warning");
+      return;
+    }
     if (newPassword !== $("#pw-confirm").val()) {
       UI.toast("The new passwords do not match.", "warning");
       return;
     }
-    Api.put("/my/password", { current_password: $("#pw-current").val(), new_password: newPassword }).done(function () {
+    ShopService.changePassword(currentPassword, newPassword).done(function () {
       $("#password-form")[0].reset();
       UI.toast("Your password has been changed.", "success");
     });
