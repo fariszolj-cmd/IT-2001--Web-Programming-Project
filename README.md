@@ -39,9 +39,15 @@ php -S 127.0.0.1:5500 -t frontend                     # website (Terminal 2)
 Re-importing `database.sql` resets all data to these samples.
 
 ## Deployment
+**Live link:** https://fariscommerce.onrender.com
 
-**Live link:** Not deployed yet. Add the public Render URL here after the
-web service and external MySQL database are connected.
+
+| Role | Email | Password |
+|---|---|---|
+| admin | `admin@fariscommerce.com` | `Admin123!` |
+| user | `user@fariscommerce.com` | `User123!` |
+
+The free instance sleeps when idle, so the first request can take about a minute.
 
 Render hosts the Dockerized PHP/Apache application. Render does not provide a
 managed MySQL service, so the database must be hosted by a MySQL-compatible
