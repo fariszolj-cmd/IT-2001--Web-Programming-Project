@@ -71,7 +71,7 @@ var Auth = (function () {
       $("#cart-count").text("0");
       return;
     }
-    Api.get("/my/cart", { quiet: true, allow401: true }).done(function (cart) {
+    ShopService.cart({ quiet: true, allow401: true }).done(function (cart) {
       $("#cart-count").text(cart.item_count);
     });
   }
@@ -84,10 +84,20 @@ var Auth = (function () {
 
   $(document).on("submit", "#signin-form", function (e) {
     e.preventDefault();
+    var email = String($("#signin-email").val()).trim();
+    var password = String($("#signin-password").val());
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      UI.toast("Enter a valid email address.", "warning");
+      return;
+    }
+    if (!password) {
+      UI.toast("Password is required.", "warning");
+      return;
+    }
     var $btn = $(this).find("button[type=submit]").prop("disabled", true);
-    Api.post("/auth/login", {
-      email: $("#signin-email").val(),
-      password: $("#signin-password").val()
+    AuthApiService.login({
+      email: email,
+      password: password
     }, { allow401: true }).done(function (response) {
       save(response);
       UI.toast("Welcome back, " + response.user.name + "!", "success");
@@ -99,17 +109,33 @@ var Auth = (function () {
 /** user clicks register */
   $(document).on("submit", "#register-form", function (e) {
     e.preventDefault();
-    if ($("#register-password").val() !== $("#register-password2").val()) {
+    var name = String($("#register-name").val()).trim();
+    var email = String($("#register-email").val()).trim();
+    var password = String($("#register-password").val());
+    var password2 = String($("#register-password2").val());
+    if (!name || name.length > 120) {
+      UI.toast("Name is required and must be at most 120 characters.", "warning");
+      return;
+    }
+    if (!email || email.length > 190 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      UI.toast("Enter a valid email address of at most 190 characters.", "warning");
+      return;
+    }
+    if (password.length < 8 || password.length > 72) {
+      UI.toast("Password must be between 8 and 72 characters.", "warning");
+      return;
+    }
+    if (password !== password2) {
       UI.toast("The passwords do not match.", "warning");
       return;
     }
     
     var $btn = $(this).find("button[type=submit]").prop("disabled", true);
     /**user registers */
-    Api.post("/auth/register", {
-      name: $("#register-name").val(),
-      email: $("#register-email").val(),
-      password: $("#register-password").val()
+    AuthApiService.register({
+      name: name,
+      email: email,
+      password: password
     }).done(function (response) {
       save(response);
       UI.toast("Account created. Welcome, " + response.user.name + "!", "success");

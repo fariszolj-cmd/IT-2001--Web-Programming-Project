@@ -20,6 +20,9 @@ class OrderItemService extends EntityService
         if ($validated === false || $validated < 1) {
             throw new InvalidArgumentException(ucfirst(str_replace('_', ' ', $field)) . ' must be a positive integer.');
         }
+        if ($field === 'quantity' && $validated > 99) {
+            throw new InvalidArgumentException('Quantity must be an integer between 1 and 99.');
+        }
         return $validated;
     }
 }

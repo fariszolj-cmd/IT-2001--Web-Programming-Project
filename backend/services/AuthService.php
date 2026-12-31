@@ -30,6 +30,11 @@ class AuthService
                 throw new InvalidArgumentException('Name, email and password are required.');
             }
         }
+        foreach ($allowed as $value) {
+            if (!is_string($value)) {
+                throw new InvalidArgumentException('Name, email and password must be text.');
+            }
+        }
         $allowed['role'] = 'user';
 
         $email = strtolower(trim((string) $allowed['email']));
@@ -45,8 +50,11 @@ class AuthService
 //** Login logic */
     public function login(array $data): array
     {
-        $email = strtolower(trim((string) ($data['email'] ?? '')));
-        $password = (string) ($data['password'] ?? '');
+        if (!is_string($data['email'] ?? '') || !is_string($data['password'] ?? '')) {
+            throw new InvalidArgumentException('Email and password must be text.');
+        }
+        $email = strtolower(trim($data['email'] ?? ''));
+        $password = $data['password'] ?? '';
         if ($email === '' || $password === '') {
             throw new InvalidArgumentException('Email and password are required.');
         }

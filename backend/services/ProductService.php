@@ -28,7 +28,7 @@ class ProductService extends EntityService
                 throw new InvalidArgumentException('Product name must be a string.');
             }
             $value = trim($value);
-            if ($value === '' || strlen($value) > 180) {
+            if ($value === '' || mb_strlen($value) > 180) {
                 throw new InvalidArgumentException('Product name must be between 1 and 180 characters.');
             }
             return $value;
@@ -37,7 +37,7 @@ class ProductService extends EntityService
             if ($value === null || $value === '') {
                 return null;
             }
-            if (!is_string($value) || strlen($value) > 2000) {
+            if (!is_string($value) || mb_strlen($value) > 2000) {
                 throw new InvalidArgumentException('Description must be text of at most 2000 characters.');
             }
             return trim($value);

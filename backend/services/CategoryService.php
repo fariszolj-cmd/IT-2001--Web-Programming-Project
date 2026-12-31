@@ -16,7 +16,7 @@ class CategoryService extends EntityService
             throw new InvalidArgumentException('Category name must be a string.');
         }
         $value = trim($value);
-        if ($value === '' || strlen($value) > 120) {
+        if ($value === '' || mb_strlen($value) > 120) {
             throw new InvalidArgumentException('Category name must be between 1 and 120 characters.');
         }
 

@@ -4,7 +4,7 @@
 
   function loadCategories() {
     if (categoriesCache) return $.Deferred().resolve(categoriesCache).promise();
-    return Api.get("/categories").done(function (list) { categoriesCache = list; });
+    return CatalogService.categories().done(function (list) { categoriesCache = list; });
   }
 
   function categoryName(id) {
@@ -17,7 +17,7 @@
     var $btn = $(this).prop("disabled", true);
     var quantity = parseInt($("#detail-qty").val(), 10) || 1;
     if (!$btn.closest("#product-detail").length) quantity = 1;
-    Api.post("/my/cart/items", { product_id: $btn.data("id"), quantity: quantity }).done(function (cart) {
+    ShopService.addItem($btn.data("id"), quantity).done(function (cart) {
       $("#cart-count").text(cart.item_count);
       UI.toast("Added to your cart.", "success");
     }).always(function () { $btn.prop("disabled", false); });
@@ -30,7 +30,7 @@
       }).join(""));
     });
     $("#home-products").html(UI.loading());
-    Api.get("/products").done(function (products) {
+    CatalogService.products().done(function (products) {
       var newest = products.slice().sort(function (a, b) { return b.product_id - a.product_id; }).slice(0, 8);
       $("#home-products").html(newest.map(UI.productCard).join("") || '<p class="col">No products yet.</p>');
     });
@@ -49,7 +49,7 @@
     $("#store-sort").val(state.sort);
     $("#store-products").html(UI.loading());
 
-    $.when(loadCategories(), Api.get("/products")).done(function (categories, products) {
+    $.when(loadCategories(), CatalogService.products()).done(function (categories, products) {
       $("#store-categories").html(
         '<li><a href="#store"' + (state.category ? "" : ' class="font-weight-bold"') + ">All products</a></li>" +
         categories.map(function (c) {
@@ -88,13 +88,21 @@
         .map(function (k) { return k + "=" + encodeURIComponent(next[k]); }).join("&");
       window.location.hash = "#store" + (query ? "?" + query : "");
     }
-    $("#price-apply").off("click").on("click", function () { update({ min: $("#price-min").val(), max: $("#price-max").val() }); });
+    $("#price-apply").off("click").on("click", function () {
+      var min = $("#price-min").val();
+      var max = $("#price-max").val();
+      if (Number(min) < 0 || Number(max) < 0 || (min !== "" && max !== "" && Number(min) > Number(max))) {
+        UI.toast("Enter a valid price range: 0 or more, with min not above max.", "warning");
+        return;
+      }
+      update({ min: min, max: max });
+    });
     $("#store-sort").off("change").on("change", function () { update({ sort: $(this).val() }); });
   }
 
   function renderProduct(params) {
     var $box = $("#product-detail").html(UI.loading());
-    $.when(loadCategories(), Api.get("/products/" + encodeURIComponent(params.id || ""), { quiet: true })).done(function (categories, p) {
+    $.when(loadCategories(), CatalogService.product(params.id || "", { quiet: true })).done(function (categories, p) {
       $box.html(
         '<div class="row">' +
         '<aside class="col-md-6 mb-3"><div class="card"><article class="gallery-wrap product-hero p-3">' + UI.productImage(p) + "</article></div></aside>" +
@@ -120,7 +128,7 @@
   function renderDiscover(params) {
     function search(q) {
       $("#discover-results").html(UI.loading());
-      Api.get("/external-search?q=" + encodeURIComponent(q)).done(function (result) {
+      CatalogService.externalSearch(q).done(function (result) {
         if (!result.items.length) {
           $("#discover-results").html("<p>No results for \"" + UI.esc(q) + "\".</p>");
           return;
